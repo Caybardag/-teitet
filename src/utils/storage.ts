@@ -25,6 +25,10 @@ export function loadStudyState(): UserStudyState {
       mockHistory: Array.isArray(parsed.mockHistory)
         ? parsed.mockHistory
         : INITIAL_STUDY_STATE.mockHistory,
+      seenIds: {
+        ...(INITIAL_STUDY_STATE.seenIds ?? {}),
+        ...(parsed.seenIds ?? {}),
+      },
     };
   } catch {
     return INITIAL_STUDY_STATE;

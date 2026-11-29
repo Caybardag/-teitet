@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Loader2,
   Play,
+  Shuffle,
   Sparkles,
   Square,
   Volume2,
@@ -27,6 +28,7 @@ import type {
 } from '../types/itep';
 import { playBase64Wav, speakViaWebSpeech } from '../utils/audioPlayer';
 import { countWords, estimatePracticeScoreFromAccuracy } from '../utils/itepScoring';
+import { orderPracticeQueue } from '../utils/questionRotation';
 
 type PracticeSkill = Exclude<SkillKey, 'speaking'>;
 
@@ -34,6 +36,8 @@ interface PracticeHubProps {
   initialSkill: PracticeSkill;
   targetScore: number;
   turkishSupport: boolean;
+  seenIds?: Partial<Record<SkillKey, string[]>>;
+  onMarkSeen?: (updates: Partial<Record<SkillKey, string[]>>) => void;
   onRecordAttempt: (attempt: PracticeAttempt) => void;
   onSaveWritingEvaluation: (result: WritingEvaluationResult) => void;
 }
@@ -50,6 +54,8 @@ export function PracticeHub({
   initialSkill,
   targetScore,
   turkishSupport,
+  seenIds,
+  onMarkSeen,
   onRecordAttempt,
   onSaveWritingEvaluation,
 }: PracticeHubProps) {
@@ -58,6 +64,9 @@ export function PracticeHub({
   const [partFilter, setPartFilter] = useState<'ALL' | 1 | 2 | 3>(
     initialSkill === 'grammar' ? 1 : 'ALL'
   );
+  const [rotationEpoch, setRotationEpoch] = useState(0);
+  const seenIdsRef = useRef(seenIds);
+  seenIdsRef.current = seenIds;
 
   // Dynamic AI-appended banks
   const [grammarBank, setGrammarBank] = useState<GrammarQuestion[]>(GRAMMAR_QUESTIONS);
@@ -124,28 +133,68 @@ export function PracticeHub({
     setIsPlayingAudio(false);
   };
 
-  const filteredGrammar = grammarBank.filter(
-    (q) => (cefrFilter === 'ALL' || q.cefr === cefrFilter) && (partFilter === 'ALL' || q.part === partFilter)
-  );
-  const filteredVocab = vocabBank.filter(
-    (q) => (cefrFilter === 'ALL' || q.cefr === cefrFilter) && (partFilter === 'ALL' || q.part === partFilter)
-  );
-  const filteredListening = LISTENING_TRACKS.filter(
-    (t) => (cefrFilter === 'ALL' || t.cefr === cefrFilter) && (partFilter === 'ALL' || t.part === partFilter)
-  );
-  const filteredReading = readingBank.filter(
-    (p) => (cefrFilter === 'ALL' || p.cefr === cefrFilter) && (partFilter === 'ALL' || p.part === partFilter)
+  const filteredGrammar = useMemo(() => {
+    const base = grammarBank.filter(
+      (q) => (cefrFilter === 'ALL' || q.cefr === cefrFilter) && (partFilter === 'ALL' || q.part === partFilter)
+    );
+    return orderPracticeQueue(base, seenIdsRef.current?.grammar);
+  }, [grammarBank, cefrFilter, partFilter, rotationEpoch]);
+
+  const filteredVocab = useMemo(() => {
+    const base = vocabBank.filter(
+      (q) => (cefrFilter === 'ALL' || q.cefr === cefrFilter) && (partFilter === 'ALL' || q.part === partFilter)
+    );
+    return orderPracticeQueue(base, seenIdsRef.current?.vocabulary);
+  }, [vocabBank, cefrFilter, partFilter, rotationEpoch]);
+
+  const filteredListening = useMemo(() => {
+    const base = LISTENING_TRACKS.filter(
+      (t) => (cefrFilter === 'ALL' || t.cefr === cefrFilter) && (partFilter === 'ALL' || t.part === partFilter)
+    );
+    return orderPracticeQueue(base, seenIdsRef.current?.listening);
+  }, [cefrFilter, partFilter, rotationEpoch]);
+
+  const filteredReading = useMemo(() => {
+    const base = readingBank.filter(
+      (p) => (cefrFilter === 'ALL' || p.cefr === cefrFilter) && (partFilter === 'ALL' || p.part === partFilter)
+    );
+    return orderPracticeQueue(base, seenIdsRef.current?.reading);
+  }, [readingBank, cefrFilter, partFilter, rotationEpoch]);
+
+  const orderedWriting = useMemo(
+    () => orderPracticeQueue(WRITING_PROMPTS, seenIdsRef.current?.writing),
+    [rotationEpoch]
   );
 
   const currentGrammar = filteredGrammar.length > 0 ? filteredGrammar[gIndex % filteredGrammar.length] : undefined;
   const currentVocab = filteredVocab.length > 0 ? filteredVocab[vIndex % filteredVocab.length] : undefined;
   const currentTrack = filteredListening.length > 0 ? filteredListening[lIndex % filteredListening.length] : undefined;
   const currentPassage = filteredReading.length > 0 ? filteredReading[rIndex % filteredReading.length] : undefined;
-  const currentWriting = WRITING_PROMPTS[wIndex % WRITING_PROMPTS.length];
+  const currentWriting = orderedWriting[wIndex % orderedWriting.length];
+
+  const unseenInActivePool = useMemo(() => {
+    const seenSet = new Set(seenIds?.[skill] ?? []);
+    if (skill === 'grammar') return filteredGrammar.filter((item) => !seenSet.has(item.id)).length;
+    if (skill === 'vocabulary') return filteredVocab.filter((item) => !seenSet.has(item.id)).length;
+    if (skill === 'listening') return filteredListening.filter((item) => !seenSet.has(item.id)).length;
+    if (skill === 'reading') return filteredReading.filter((item) => !seenSet.has(item.id)).length;
+    return orderedWriting.filter((item) => !seenSet.has(item.id)).length;
+  }, [skill, seenIds, filteredGrammar, filteredVocab, filteredListening, filteredReading, orderedWriting]);
+
+  const triggerFreshRotation = () => {
+    stopAnyAudio();
+    setRotationEpoch((prev) => prev + 1);
+    setGIndex(0);
+    setVIndex(0);
+    setLIndex(0);
+    setRIndex(0);
+    setWIndex(0);
+  };
 
   const resetFilters = () => {
     setCefrFilter('ALL');
     setPartFilter(skill === 'grammar' ? 1 : 'ALL');
+    setRotationEpoch((prev) => prev + 1);
     setGIndex(0);
     setVIndex(0);
     setLIndex(0);
@@ -159,37 +208,38 @@ export function PracticeHub({
     ],
     vocabulary: [
       { value: 'ALL', label: `All Parts (${vocabBank.length})` },
-      { value: 1, label: 'Part 1 · 6 Blank' },
-      { value: 2, label: 'Part 2 · 4 Synonym' },
+      { value: 1, label: `Part 1 · ${vocabBank.filter((q) => q.part === 1).length} Blank` },
+      { value: 2, label: `Part 2 · ${vocabBank.filter((q) => q.part === 2).length} Synonym` },
     ],
     listening: [
       { value: 'ALL', label: `All Parts (${LISTENING_TRACKS.length})` },
-      { value: 1, label: 'Part 1 · 5 Short' },
-      { value: 2, label: 'Part 2 · 2 Longer' },
-      { value: 3, label: 'Part 3 · 1 Lecture (2–4m)' },
+      { value: 1, label: `Part 1 · ${LISTENING_TRACKS.filter((t) => t.part === 1).length} Short` },
+      { value: 2, label: `Part 2 · ${LISTENING_TRACKS.filter((t) => t.part === 2).length} Longer` },
+      { value: 3, label: `Part 3 · ${LISTENING_TRACKS.filter((t) => t.part === 3).length} Lecture (2–4m)` },
     ],
     reading: [
       { value: 'ALL', label: `All Parts (${readingBank.length})` },
-      { value: 1, label: 'Part 1 · 4 Qs' },
-      { value: 2, label: 'Part 2 · 4 Qs' },
-      { value: 3, label: 'Part 3 · 6 Qs' },
+      { value: 1, label: `Part 1 · ${readingBank.filter((p) => p.part === 1).length} Passages (4 Qs)` },
+      { value: 2, label: `Part 2 · ${readingBank.filter((p) => p.part === 2).length} Passages (4 Qs)` },
+      { value: 3, label: `Part 3 · ${readingBank.filter((p) => p.part === 3).length} Passages (6 Qs)` },
     ],
   };
   const activePartOptions = partOptionsBySkill[skill];
 
   const handleSelectWritingPrompt = (idx: number) => {
-    setWIndex(idx);
+    const safeIdx = ((idx % orderedWriting.length) + orderedWriting.length) % orderedWriting.length;
+    setWIndex(safeIdx);
     setEssayText('');
     setWritingResult(null);
     setWritingError(null);
     setWritingTimerActive(false);
-    setWritingTimerSec(WRITING_PROMPTS[idx].timeLimitSeconds);
+    setWritingTimerSec(orderedWriting[safeIdx].timeLimitSeconds);
   };
 
   const handleSubmitObjective = (
     questionId: string,
     correctIndex: number,
-    meta: { skill: SkillKey; topic: string; cefr: CEFRDifficulty }
+    meta: { skill: SkillKey; topic: string; cefr: CEFRDifficulty; itemId?: string }
   ) => {
     const picked = selectedAnswers[questionId];
     if (typeof picked !== 'number') return;
@@ -197,6 +247,7 @@ export function PracticeHub({
 
     const isCorrect = picked === correctIndex;
     setSubmittedIds((prev) => ({ ...prev, [questionId]: true }));
+    onMarkSeen?.({ [meta.skill]: [meta.itemId ?? questionId] });
     onRecordAttempt({
       id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       timestamp: new Date().toISOString(),
@@ -413,6 +464,16 @@ export function PracticeHub({
                 </button>
               </div>
             )}
+
+            <button
+              type="button"
+              onClick={triggerFreshRotation}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-lg hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              title="Reorder queue with unseen items first"
+            >
+              <Shuffle className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+              <span>Shuffle Unseen ({unseenInActivePool})</span>
+            </button>
 
             {(skill === 'grammar' || skill === 'vocabulary' || skill === 'reading') && (
               <button
@@ -905,6 +966,7 @@ export function PracticeHub({
                           skill: 'listening',
                           topic: `Listening Part ${currentTrack.part}`,
                           cefr: currentTrack.cefr,
+                          itemId: currentTrack.id,
                         })
                       }
                       className="px-4 py-1.5 text-xs font-semibold text-white bg-blue-700 rounded-md hover:bg-blue-800 disabled:opacity-40 cursor-pointer"
@@ -1036,6 +1098,7 @@ export function PracticeHub({
                             skill: 'reading',
                             topic: currentPassage.topic,
                             cefr: currentPassage.cefr,
+                            itemId: currentPassage.id,
                           })
                         }
                         className="px-4 py-1.5 text-xs font-semibold text-white bg-blue-700 rounded-md hover:bg-blue-800 disabled:opacity-40 cursor-pointer"
@@ -1088,25 +1151,31 @@ export function PracticeHub({
           <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
               <div className="flex flex-wrap items-center gap-2">
-                {WRITING_PROMPTS.map((wp, idx) => {
-                  const partIndex = WRITING_PROMPTS.slice(0, idx + 1).filter(
-                    (p) => p.part === wp.part
-                  ).length;
-                  return (
-                    <button
-                      key={wp.id}
-                      type="button"
-                      onClick={() => handleSelectWritingPrompt(idx)}
-                      className={`px-3 py-1.5 rounded-md text-xs font-medium border whitespace-nowrap shrink-0 cursor-pointer ${
-                        wIndex === idx
-                          ? 'bg-blue-700 text-white border-blue-700'
-                          : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                      }`}
-                    >
-                      Part {wp.part} · #{partIndex} ({wp.minWords}–{wp.maxWords}w)
-                    </button>
-                  );
-                })}
+                <label htmlFor="writing-prompt-select" className="text-xs font-medium text-slate-600">
+                  Prompt:
+                </label>
+                <select
+                  id="writing-prompt-select"
+                  value={wIndex % orderedWriting.length}
+                  onChange={(e) => handleSelectWritingPrompt(Number(e.target.value))}
+                  className="bg-white border border-slate-300 rounded-md px-3 py-1.5 text-xs font-medium text-slate-800 max-w-full sm:max-w-md"
+                >
+                  {orderedWriting.map((wp, idx) => {
+                    const isSeen = (seenIds?.writing ?? []).includes(wp.id);
+                    return (
+                      <option key={wp.id} value={idx}>
+                        {wp.title} ({wp.minWords}–{wp.maxWords}w){isSeen ? ' · Seen' : ' · Unseen'}
+                      </option>
+                    );
+                  })}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => handleSelectWritingPrompt((wIndex + 1) % orderedWriting.length)}
+                  className="px-3 py-1.5 rounded-md text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  Next Prompt
+                </button>
               </div>
 
               <div className="flex items-center gap-3 text-xs">

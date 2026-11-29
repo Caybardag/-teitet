@@ -142,31 +142,41 @@ test('countWords accurately counts words ignoring extra whitespace', () => {
   assert.equal(countWords('   one   two\nthree  '), 3);
 });
 
-test('verified 2026 structure separates Essential Grammar (15 fill-in-the-blank) from Legacy Error ID (12)', async () => {
+test('verified 2026 structure separates Essential Grammar fill-in-the-blank from Legacy Error ID across expanded bank', async () => {
   const bank = await import('../data/itepBank');
-  assert.equal(bank.ESSENTIAL_GRAMMAR_QUESTIONS.length, 15);
+  assert.ok(bank.ESSENTIAL_GRAMMAR_QUESTIONS.length >= 45);
   assert.ok(bank.ESSENTIAL_GRAMMAR_QUESTIONS.every((q) => q.part === 1));
-  assert.equal(bank.LEGACY_GRAMMAR_QUESTIONS.length, 12);
+  assert.ok(bank.LEGACY_GRAMMAR_QUESTIONS.length >= 18);
   assert.ok(bank.LEGACY_GRAMMAR_QUESTIONS.every((q) => q.part === 2));
-  assert.equal(bank.VOCABULARY_QUESTIONS.filter((q) => q.part === 1).length, 6);
-  assert.equal(bank.VOCABULARY_QUESTIONS.filter((q) => q.part === 2).length, 4);
+  assert.ok(bank.VOCABULARY_QUESTIONS.filter((q) => q.part === 1).length >= 18);
+  assert.ok(bank.VOCABULARY_QUESTIONS.filter((q) => q.part === 2).length >= 12);
 
   const lP1 = bank.LISTENING_TRACKS.filter((t) => t.part === 1);
   const lP2 = bank.LISTENING_TRACKS.filter((t) => t.part === 2);
   const lP3 = bank.LISTENING_TRACKS.filter((t) => t.part === 3);
-  assert.equal(lP1.length, 5);
-  assert.equal(lP2.length, 2);
-  assert.equal(lP3.length, 1);
-  assert.equal(lP3[0].questions.length, 5);
+  assert.ok(lP1.length >= 10);
+  assert.ok(lP2.length >= 5);
+  assert.ok(lP3.length >= 3);
+  assert.ok(lP3.every((lecture) => lecture.questions.length === 5));
 
-  const lectureWords = countWords(lP3[0].dialogue.map((d) => d.text).join(' '));
-  assert.ok(lectureWords >= 300, `Expected lecture >= 300 words for 2-4 min audio, got ${lectureWords}`);
+  for (const lecture of lP3) {
+    const lectureWords = countWords(lecture.dialogue.map((d) => d.text).join(' '));
+    assert.ok(
+      lectureWords >= 300,
+      `Expected lecture ${lecture.id} >= 300 words for 2-4 min audio, got ${lectureWords}`
+    );
+  }
 
-  assert.equal(bank.READING_PASSAGES.length, 3);
-  assert.equal(bank.READING_PASSAGES[0].questions.length, 4);
-  assert.equal(bank.READING_PASSAGES[1].questions.length, 4);
-  assert.equal(bank.READING_PASSAGES[2].questions.length, 6);
-  assert.equal(bank.WRITING_PROMPTS.length, 4);
-  assert.equal(bank.SPEAKING_PROMPTS.length, 4);
+  const rP1 = bank.READING_PASSAGES.filter((p) => p.part === 1);
+  const rP2 = bank.READING_PASSAGES.filter((p) => p.part === 2);
+  const rP3 = bank.READING_PASSAGES.filter((p) => p.part === 3);
+  assert.ok(rP1.length >= 3);
+  assert.ok(rP2.length >= 3);
+  assert.ok(rP3.length >= 3);
+  assert.ok(rP1.every((p) => p.questions.length === 4));
+  assert.ok(rP2.every((p) => p.questions.length === 4));
+  assert.ok(rP3.every((p) => p.questions.length === 6));
+  assert.ok(bank.WRITING_PROMPTS.length >= 10);
+  assert.ok(bank.SPEAKING_PROMPTS.length >= 10);
 });
 

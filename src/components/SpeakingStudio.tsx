@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   CheckCircle2,
   ChevronDown,
@@ -7,6 +7,7 @@ import {
   Mic,
   Play,
   RotateCcw,
+  Shuffle,
   Sparkles,
   Square,
   Volume2,
@@ -14,11 +15,14 @@ import {
 import { SPEAKING_PROMPTS } from '../data/itepBank';
 import type { SpeakingAnalysisResult } from '../types/itep';
 import { blobToBase64, playBase64Wav, speakViaWebSpeech } from '../utils/audioPlayer';
+import { orderPracticeQueue } from '../utils/questionRotation';
 
 interface SpeakingStudioProps {
   targetScore: number;
   turkishSupport: boolean;
   history: SpeakingAnalysisResult[];
+  seenIds?: string[];
+  onMarkSeen?: (ids: string[]) => void;
   onSaveAnalysis: (result: SpeakingAnalysisResult) => void;
 }
 
@@ -32,10 +36,29 @@ export function SpeakingStudio({
   targetScore,
   turkishSupport,
   history,
+  seenIds,
+  onMarkSeen,
   onSaveAnalysis,
 }: SpeakingStudioProps) {
+  const [partFilter, setPartFilter] = useState<'ALL' | 1 | 2>('ALL');
+  const [rotationEpoch, setRotationEpoch] = useState(0);
+  const seenIdsRef = useRef(seenIds);
+  seenIdsRef.current = seenIds;
+
+  const orderedPrompts = useMemo(() => {
+    const pool =
+      partFilter === 'ALL'
+        ? SPEAKING_PROMPTS
+        : SPEAKING_PROMPTS.filter((sp) => sp.part === partFilter);
+    return orderPracticeQueue(pool, seenIdsRef.current);
+  }, [partFilter, rotationEpoch]);
+
   const [promptIdx, setPromptIdx] = useState(0);
-  const currentPrompt = SPEAKING_PROMPTS[promptIdx];
+  const currentPrompt = orderedPrompts[promptIdx % orderedPrompts.length] ?? SPEAKING_PROMPTS[0];
+  const unseenSpeakingCount = useMemo(() => {
+    const seenSet = new Set(seenIds ?? []);
+    return orderedPrompts.filter((sp) => !seenSet.has(sp.id)).length;
+  }, [orderedPrompts, seenIds]);
 
   const [stage, setStage] = useState<Stage>('idle');
   const [secondsLeft, setSecondsLeft] = useState(currentPrompt.prepSeconds);
@@ -172,11 +195,13 @@ export function SpeakingStudio({
     }
   };
 
-  const handleSelectPrompt = (idx: number) => {
+  const handleSelectPrompt = (idx: number, overridePrepSec?: number) => {
     stopMicrophoneRecording();
-    setPromptIdx(idx);
+    const safeIdx = orderedPrompts.length > 0 ? ((idx % orderedPrompts.length) + orderedPrompts.length) % orderedPrompts.length : 0;
+    const picked = orderedPrompts[safeIdx] ?? SPEAKING_PROMPTS[0];
+    setPromptIdx(safeIdx);
     setStage('idle');
-    setSecondsLeft(SPEAKING_PROMPTS[idx].prepSeconds);
+    setSecondsLeft(overridePrepSec ?? picked.prepSeconds);
     setAudioBlob(null);
     if (audioUrl) URL.revokeObjectURL(audioUrl);
     setAudioUrl(null);
@@ -325,25 +350,62 @@ export function SpeakingStudio({
       <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
           <div className="flex flex-wrap items-center gap-2">
-            {SPEAKING_PROMPTS.map((sp, idx) => {
-              const partCount = SPEAKING_PROMPTS.slice(0, idx + 1).filter(
-                (p) => p.part === sp.part
-              ).length;
-              return (
-                <button
-                  key={sp.id}
-                  type="button"
-                  onClick={() => handleSelectPrompt(idx)}
-                  className={`px-3 py-1.5 rounded-md text-xs font-medium border whitespace-nowrap shrink-0 cursor-pointer ${
-                    promptIdx === idx
-                      ? 'bg-blue-700 text-white border-blue-700'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
-                  }`}
-                >
-                  Part {sp.part} · #{partCount} ({sp.prepSeconds}s/{sp.speakSeconds}s)
-                </button>
-              );
-            })}
+            {(['ALL', 1, 2] as const).map((p) => (
+              <button
+                key={String(p)}
+                type="button"
+                onClick={() => {
+                  setPartFilter(p);
+                  handleSelectPrompt(0);
+                }}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-medium border whitespace-nowrap shrink-0 cursor-pointer ${
+                  partFilter === p
+                    ? 'bg-blue-700 text-white border-blue-700'
+                    : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                }`}
+              >
+                {p === 'ALL' ? `All (${SPEAKING_PROMPTS.length})` : `Part ${p}`}
+              </button>
+            ))}
+
+            <select
+              aria-label="Select speaking prompt"
+              value={promptIdx % orderedPrompts.length}
+              onChange={(e) => handleSelectPrompt(Number(e.target.value))}
+              className="bg-white border border-slate-300 rounded-md px-3 py-1.5 text-xs font-medium text-slate-800 max-w-[260px] sm:max-w-xs"
+            >
+              {orderedPrompts.map((sp, idx) => {
+                const isSeen = (seenIds ?? []).includes(sp.id);
+                return (
+                  <option key={sp.id} value={idx}>
+                    {sp.title} ({sp.prepSeconds}s/{sp.speakSeconds}s){isSeen ? ' · Seen' : ' · Unseen'}
+                  </option>
+                );
+              })}
+            </select>
+
+            <button
+              type="button"
+              onClick={() => {
+                onMarkSeen?.([currentPrompt.id]);
+                handleSelectPrompt((promptIdx + 1) % orderedPrompts.length);
+              }}
+              className="px-2.5 py-1.5 rounded-md text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              Next Prompt
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setRotationEpoch((prev) => prev + 1);
+                handleSelectPrompt(0);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium border border-slate-200 bg-slate-50 text-slate-700 hover:bg-slate-100 whitespace-nowrap shrink-0 cursor-pointer"
+            >
+              <Shuffle className="w-3.5 h-3.5 text-slate-500" aria-hidden="true" />
+              <span>Unseen ({unseenSpeakingCount})</span>
+            </button>
           </div>
 
           <div className="font-mono-tabular text-xs text-slate-600">

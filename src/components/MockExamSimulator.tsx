@@ -5,6 +5,7 @@ import {
   LISTENING_TRACKS,
   READING_PASSAGES,
   VOCABULARY_QUESTIONS,
+  WRITING_PROMPTS,
 } from '../data/itepBank';
 import type { MockExamResult, SkillKey } from '../types/itep';
 import { playBase64Wav, speakViaWebSpeech } from '../utils/audioPlayer';
@@ -15,10 +16,13 @@ import {
   getCEFRFromScore,
   SKILL_LABELS,
 } from '../utils/itepScoring';
+import { buildMockExamSelection, type MockExamBundle } from '../utils/questionRotation';
 
 interface MockExamSimulatorProps {
   targetScore: number;
   turkishSupport: boolean;
+  seenIds?: Partial<Record<SkillKey, string[]>>;
+  onMarkSeen?: (updates: Partial<Record<SkillKey, string[]>>) => void;
   onCompleteExam: (result: MockExamResult) => void;
 }
 
@@ -28,6 +32,8 @@ type ExamSection = 'grammar' | 'vocabulary' | 'listening' | 'reading' | 'writing
 export function MockExamSimulator({
   targetScore,
   turkishSupport,
+  seenIds,
+  onMarkSeen,
   onCompleteExam,
 }: MockExamSimulatorProps) {
   const [mode, setMode] = useState<ExamMode>('core');
@@ -45,25 +51,19 @@ export function MockExamSimulator({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const stopSpeechRef = useRef<(() => void) | null>(null);
 
-  const examData = useMemo(() => {
-    if (mode === 'mini') {
-      return {
-        grammar: ESSENTIAL_GRAMMAR_QUESTIONS.slice(0, 5),
-        vocabulary: VOCABULARY_QUESTIONS.slice(0, 4),
-        listening: [
-          LISTENING_TRACKS[0],
-          LISTENING_TRACKS[5],
-        ].filter(Boolean),
-        reading: READING_PASSAGES.slice(0, 1),
-      };
-    }
-    return {
-      grammar: ESSENTIAL_GRAMMAR_QUESTIONS,
-      vocabulary: VOCABULARY_QUESTIONS,
-      listening: LISTENING_TRACKS,
-      reading: READING_PASSAGES,
-    };
-  }, [mode]);
+  const [examData, setExamData] = useState<MockExamBundle>(() =>
+    buildMockExamSelection(
+      {
+        essentialGrammar: ESSENTIAL_GRAMMAR_QUESTIONS,
+        vocabulary: VOCABULARY_QUESTIONS,
+        listening: LISTENING_TRACKS,
+        reading: READING_PASSAGES,
+        writing: WRITING_PROMPTS,
+      },
+      'core',
+      seenIds
+    )
+  );
 
   const activeSections: ExamSection[] = useMemo(() => {
     if (mode === 'plus') {
@@ -101,6 +101,25 @@ export function MockExamSimulator({
 
   const startExam = (selectedMode: ExamMode) => {
     stopAudio();
+    const freshBundle = buildMockExamSelection(
+      {
+        essentialGrammar: ESSENTIAL_GRAMMAR_QUESTIONS,
+        vocabulary: VOCABULARY_QUESTIONS,
+        listening: LISTENING_TRACKS,
+        reading: READING_PASSAGES,
+        writing: WRITING_PROMPTS,
+      },
+      selectedMode,
+      seenIds
+    );
+    setExamData(freshBundle);
+    onMarkSeen?.({
+      grammar: freshBundle.grammar.map((q) => q.id),
+      vocabulary: freshBundle.vocabulary.map((q) => q.id),
+      listening: freshBundle.listening.map((t) => t.id),
+      reading: freshBundle.reading.map((p) => p.id),
+      writing: freshBundle.writingPrompt ? [freshBundle.writingPrompt.id] : undefined,
+    });
     setMode(selectedMode);
     setAnswers({});
     setWritingResponse('');
@@ -620,12 +639,11 @@ export function MockExamSimulator({
         {section === 'writing' && (
           <div className="space-y-4">
             <h2 className="font-display text-base font-semibold text-slate-900">
-              Section 5 · Essential-Plus Essay (175–225 words)
+              Section 5 · {examData.writingPrompt?.title ?? 'Essential-Plus Essay (175–225 words)'}
             </h2>
             <p className="text-sm text-slate-700">
-              Many employers now allow employees to choose flexible work schedules rather than fixed
-              9-to-5 office hours. Do you believe flexible scheduling improves productivity? Explain
-              your viewpoint with clear reasons and examples.
+              {examData.writingPrompt?.prompt ??
+                'Many employers now allow employees to choose flexible work schedules rather than fixed 9-to-5 office hours. Do you believe flexible scheduling improves productivity? Explain your viewpoint with clear reasons and examples.'}
             </p>
             <textarea
               rows={8}

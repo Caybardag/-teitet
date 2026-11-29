@@ -7,6 +7,14 @@ import type {
   VocabularyQuestion,
   WritingPrompt,
 } from '../types/itep';
+import {
+  EXTRA_GRAMMAR_QUESTIONS,
+  EXTRA_LISTENING_TRACKS,
+  EXTRA_READING_PASSAGES,
+  EXTRA_SPEAKING_PROMPTS,
+  EXTRA_VOCABULARY_QUESTIONS,
+  EXTRA_WRITING_PROMPTS,
+} from './itepBankExpansion';
 
 // Custom iTEP-style / Unofficial Practice Question Bank
 export const GRAMMAR_QUESTIONS: GrammarQuestion[] = [
@@ -511,6 +519,7 @@ export const GRAMMAR_QUESTIONS: GrammarQuestion[] = [
     turkishExplanation:
       'Present Perfect ("has") yapısında fiilin ikinci hali ("took") değil, üçüncü hali ("taken") kullanılır.',
   },
+  ...EXTRA_GRAMMAR_QUESTIONS,
 ];
 
 export const ESSENTIAL_GRAMMAR_QUESTIONS: GrammarQuestion[] = GRAMMAR_QUESTIONS.filter(
@@ -669,6 +678,7 @@ export const VOCABULARY_QUESTIONS: VocabularyQuestion[] = [
     turkishExplanation:
       '"Reluctant" isteksiz, tereddütlü (unwilling) anlamına gelir.',
   },
+  ...EXTRA_VOCABULARY_QUESTIONS,
 ];
 
 // LISTENING: Exact 2026 iTEP Essential Structure
@@ -1139,6 +1149,7 @@ export const LISTENING_TRACKS: ListeningTrack[] = [
       },
     ],
   },
+  ...EXTRA_LISTENING_TRACKS,
 ];
 
 export const READING_PASSAGES: ReadingPassage[] = [
@@ -1388,6 +1399,7 @@ export const READING_PASSAGES: ReadingPassage[] = [
       },
     ],
   },
+  ...EXTRA_READING_PASSAGES,
 ];
 
 export const WRITING_PROMPTS: WritingPrompt[] = [
@@ -1443,6 +1455,7 @@ export const WRITING_PROMPTS: WritingPrompt[] = [
     turkishHint:
       'İpucu (Part 2): Görüşünüzü net biçimde savunun; iş deneyimi, zaman yönetimi veya akademik odaklanma açısından iki somut örnek verin (175–225 kelime).',
   },
+  ...EXTRA_WRITING_PROMPTS,
 ];
 
 export const SPEAKING_PROMPTS: SpeakingPrompt[] = [
@@ -1502,6 +1515,7 @@ export const SPEAKING_PROMPTS: SpeakingPrompt[] = [
     turkishHint:
       'Part 2 (45sn hazırlık, 60sn konuşma): Görüşünüzü netleştirin, odaklanma/verimlilik ve ekip koordinasyonu üzerinden iki dengeli gerekçe sunun.',
   },
+  ...EXTRA_SPEAKING_PROMPTS,
 ];
 
 export const INITIAL_STUDY_STATE: UserStudyState = {
@@ -1592,4 +1606,5 @@ export const INITIAL_STUDY_STATE: UserStudyState = {
     },
   ],
   latestInsights: null,
+  seenIds: {},
 };

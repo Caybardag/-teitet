@@ -65,6 +65,7 @@ export interface ListeningTrack {
   id: string;
   part: 1 | 2 | 3; // Part 1: Short conv, Part 2: Long dialogue, Part 3: Lecture
   cefr: CEFRDifficulty;
+  topic?: string;
   title: string;
   context: string;
   speakers: Array<{ name: string; voice: 'Kore' | 'Puck' | 'Charon' | 'Fenrir' | 'Zephyr'; style: string }>;
@@ -230,4 +231,5 @@ export interface UserStudyState {
   writingHistory: WritingEvaluationResult[];
   mockHistory: MockExamResult[];
   latestInsights: AIStudyInsights | null;
+  seenIds?: Partial<Record<SkillKey, string[]>>;
 }

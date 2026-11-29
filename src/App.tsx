@@ -18,6 +18,7 @@ import type {
   WritingEvaluationResult,
 } from './types/itep';
 import { updateRollingSkillScore } from './utils/itepScoring';
+import { appendSeenIds } from './utils/questionRotation';
 import { loadStudyState, resetStudyState, saveStudyState } from './utils/storage';
 
 export default function App() {
@@ -63,6 +64,22 @@ export default function App() {
     }));
   };
 
+  const handleMarkSeen = (updates: Partial<Record<SkillKey, string[]>>) => {
+    setState((prev) => {
+      const nextSeen = { ...(prev.seenIds ?? {}) };
+      (Object.keys(updates) as SkillKey[]).forEach((sk) => {
+        const ids = updates[sk];
+        if (ids && ids.length > 0) {
+          nextSeen[sk] = appendSeenIds(nextSeen[sk], ids);
+        }
+      });
+      return {
+        ...prev,
+        seenIds: nextSeen,
+      };
+    });
+  };
+
   const handleSaveSpeakingAnalysis = (result: SpeakingAnalysisResult) => {
     setState((prev) => ({
       ...prev,
@@ -70,6 +87,10 @@ export default function App() {
       skillScores: {
         ...prev.skillScores,
         speaking: updateRollingSkillScore(prev.skillScores.speaking, result.itepScore, 0.45),
+      },
+      seenIds: {
+        ...(prev.seenIds ?? {}),
+        speaking: appendSeenIds(prev.seenIds?.speaking, [result.promptId]),
       },
     }));
   };
@@ -81,6 +102,10 @@ export default function App() {
       skillScores: {
         ...prev.skillScores,
         writing: updateRollingSkillScore(prev.skillScores.writing, result.itepScore, 0.45),
+      },
+      seenIds: {
+        ...(prev.seenIds ?? {}),
+        writing: appendSeenIds(prev.seenIds?.writing, [result.promptId]),
       },
     }));
   };
@@ -146,6 +171,8 @@ export default function App() {
             initialSkill={practiceSkill}
             targetScore={state.targetScore}
             turkishSupport={state.turkishSupport}
+            seenIds={state.seenIds}
+            onMarkSeen={handleMarkSeen}
             onRecordAttempt={handleRecordAttempt}
             onSaveWritingEvaluation={handleSaveWritingEvaluation}
           />
@@ -156,6 +183,8 @@ export default function App() {
             targetScore={state.targetScore}
             turkishSupport={state.turkishSupport}
             history={state.speakingHistory}
+            seenIds={state.seenIds?.speaking}
+            onMarkSeen={(ids) => handleMarkSeen({ speaking: ids })}
             onSaveAnalysis={handleSaveSpeakingAnalysis}
           />
         )}
@@ -164,6 +193,8 @@ export default function App() {
           <MockExamSimulator
             targetScore={state.targetScore}
             turkishSupport={state.turkishSupport}
+            seenIds={state.seenIds}
+            onMarkSeen={handleMarkSeen}
             onCompleteExam={handleCompleteMockExam}
           />
         )}

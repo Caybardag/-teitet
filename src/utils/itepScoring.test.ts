@@ -26,7 +26,7 @@ test('clampItepScore bounds and rounds to tenths', () => {
   assert.equal(clampItepScore(3.456), 3.5);
 });
 
-test('calculateOverallItepScore computes weighted core and plus scores', () => {
+test('calculateOverallItepScore computes equal-weighted skill average to 1 decimal', () => {
   const scores = {
     grammar: 3.6,
     vocabulary: 3.4,
@@ -37,7 +37,7 @@ test('calculateOverallItepScore computes weighted core and plus scores', () => {
   };
   const core = calculateOverallItepScore(scores, 'core');
   const plus = calculateOverallItepScore(scores, 'plus');
-  assert.equal(core, 3.8);
+  assert.equal(core, 3.7);
   assert.equal(plus, 3.5);
 });
 
@@ -136,10 +136,12 @@ test('countWords accurately counts words ignoring extra whitespace', () => {
   assert.equal(countWords('   one   two\nthree  '), 3);
 });
 
-test('2026 iTEP Essential question bank matches official part counts', async () => {
+test('verified 2026 structure separates Essential Grammar (15 fill-in-the-blank) from Legacy Error ID (12)', async () => {
   const bank = await import('../data/itepBank');
-  assert.equal(bank.GRAMMAR_QUESTIONS.filter((q) => q.part === 1).length, 15);
-  assert.equal(bank.GRAMMAR_QUESTIONS.filter((q) => q.part === 2).length, 12);
+  assert.equal(bank.ESSENTIAL_GRAMMAR_QUESTIONS.length, 15);
+  assert.ok(bank.ESSENTIAL_GRAMMAR_QUESTIONS.every((q) => q.part === 1));
+  assert.equal(bank.LEGACY_GRAMMAR_QUESTIONS.length, 12);
+  assert.ok(bank.LEGACY_GRAMMAR_QUESTIONS.every((q) => q.part === 2));
   assert.equal(bank.VOCABULARY_QUESTIONS.filter((q) => q.part === 1).length, 6);
   assert.equal(bank.VOCABULARY_QUESTIONS.filter((q) => q.part === 2).length, 4);
 

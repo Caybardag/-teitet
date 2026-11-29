@@ -122,18 +122,18 @@ app.post('/api/speaking/analyze', async (req, res) => {
       return;
     }
 
-    // Step 2: Evaluate pronunciation, fluency, grammar, vocabulary & iTEP 0.0-6.0 score
-    const evaluationPrompt = `You are a certified iTEP Essential & Essential-Plus Speaking examiner and pronunciation coach.
-Evaluate the test-taker's response for iTEP Essential Speaking Part ${part}.
+    // Step 2: Evaluate pronunciation, fluency, grammar, vocabulary & AI Estimated Score (0.0-6.0)
+    const evaluationPrompt = `You are an iTEP-style Speaking practice coach providing an AI Estimated Score (educational coaching estimate only—never present this as a real iTEP examiner score).
+Evaluate the learner's response for Speaking Practice Part ${part}.
 
-Prompt given to candidate:
+Prompt given to learner:
 "${promptText}"
 
-Candidate's target score: ${targetScore} (CEFR B2 Standard Pass is 3.5-4.0, B2 Pass with Distinction is 4.1-4.4).
+Learner's target practice benchmark: ${targetScore} (B2 reference range is 3.5-4.0, B2 Distinction reference is 4.1-4.4).
 ${verbatimTranscript ? `Verbatim spoken transcript:\n"${verbatimTranscript}"` : 'Analyze the attached audio recording directly and produce the exact verbatim transcript.'}
 
 Instructions:
-1. Score strictly on the official iTEP Essential 0.0 to 6.0 scale (0.1 increments).
+1. Provide an AI Estimated Score on a 0.0 to 6.0 scale (0.1 increments) for study guidance only.
 2. Identify specific pronunciation issues (phonemes like /θ/, /ð/, /w/ vs /v/, word stress, final consonant clusters, or intonation patterns typical for Turkish/international L2 learners when audible or inferred from spoken phrasing) with exact IPA phonetic guides and actionable mouth/articulation tips.
 3. Identify grammatical or phrasing errors and provide clear corrections.
 4. Provide a concise, natural B2 Distinction model answer.
@@ -257,16 +257,16 @@ app.post('/api/writing/evaluate', async (req, res) => {
 
     const response = await withRetry(() => ai.models.generateContent({
       model: 'gemini-4-hydrogen',
-      contents: `You are an official iTEP Essential-Plus Writing grader.
-Evaluate the following Part ${part} response (${minWords}-${maxWords} words target; candidate wrote ${wordCount} words; target iTEP score: ${targetScore}).
+      contents: `You are an iTEP-style Writing practice coach providing an AI Estimated Score (educational coaching estimate only—not a real iTEP examiner score).
+Evaluate the following Part ${part} practice response (${minWords}-${maxWords} words target; learner wrote ${wordCount} words; target benchmark: ${targetScore}).
 
 Prompt:
 "${promptText}"
 
-Candidate Essay:
+Learner Essay:
 "${essay}"
 
-Score strictly on the 0.0-6.0 iTEP scale (0.1 increments). Penalize significant under-length or off-topic responses appropriately. Provide inline corrections, strengths, weaknesses, a polished B2 Distinction rewritten sample, and a brief Turkish coaching summary in turkishSummary (plus turkishExplanation per inline correction).`,
+Provide an AI Estimated Score on the 0.0-6.0 scale (0.1 increments) for study guidance only. Penalize significant under-length or off-topic responses appropriately. Provide inline corrections, strengths, weaknesses, a polished B2 Distinction rewritten sample, and a brief Turkish coaching summary in turkishSummary (plus turkishExplanation per inline correction).`,
       config: {
         responseMimeType: 'application/json',
         responseSchema: {
@@ -469,8 +469,8 @@ app.post('/api/drill/generate', async (req, res) => {
     if (skill === 'grammar') {
       const response = await withRetry(() => ai.models.generateContent({
         model: 'gemini-4-hydrogen',
-        contents: `Generate 3 authentic 2026 iTEP Essential Grammar questions at CEFR ${difficulty} level${focusTopic ? ` focusing on "${focusTopic}"` : ''}.
-Include 2 Part 1 (fill-in-the-blank sentence completion with "_____") and 1 Part 2 (error identification with 4 segments A, B, C, D where exactly one segment has a clear grammatical error).
+        contents: `Generate 3 original iTEP-style unofficial practice Grammar questions at CEFR ${difficulty} level${focusTopic ? ` focusing on "${focusTopic}"` : ''}.
+All 3 questions must follow the Essential fill-in-the-blank multiple-choice format (part: 1, sentence completion with "_____" and 4 options A-D). Do NOT generate error identification questions.
 Provide English explanation and concise Turkish support explanation in turkishExplanation.`,
         config: {
           responseMimeType: 'application/json',
@@ -512,7 +512,7 @@ Provide English explanation and concise Turkish support explanation in turkishEx
     if (skill === 'vocabulary') {
       const response = await withRetry(() => ai.models.generateContent({
         model: 'gemini-4-hydrogen',
-        contents: `Generate 3 authentic 2026 iTEP Essential Vocabulary questions at CEFR ${difficulty} level${focusTopic ? ` focusing on "${focusTopic}"` : ''}.
+        contents: `Generate 3 original iTEP-style unofficial practice Vocabulary questions at CEFR ${difficulty} level${focusTopic ? ` focusing on "${focusTopic}"` : ''}.
 Mix Part 1 (contextual fill-in-the-blank) and Part 2 (contextual synonym in a sentence). Include English explanation and concise Turkish explanation.`,
         config: {
           responseMimeType: 'application/json',
@@ -546,7 +546,7 @@ Mix Part 1 (contextual fill-in-the-blank) and Part 2 (contextual synonym in a se
       const partNum = difficulty === 'A2' ? 1 : difficulty === 'B1' ? 2 : 3;
       const response = await withRetry(() => ai.models.generateContent({
         model: 'gemini-4-hydrogen',
-        contents: `Generate 1 authentic 2026 iTEP Essential Reading Part ${partNum} passage (~${wordTarget} words across 2-4 paragraphs) at CEFR ${difficulty} level${focusTopic ? ` on "${focusTopic}"` : ''}, with 3 multiple-choice comprehension questions (main idea, detail, inference/vocabulary). Include English and Turkish explanations.`,
+        contents: `Generate 1 original iTEP-style unofficial practice Reading Part ${partNum} passage (~${wordTarget} words across 2-4 paragraphs) at CEFR ${difficulty} level${focusTopic ? ` on "${focusTopic}"` : ''}, with 3 multiple-choice comprehension questions (main idea, detail, inference/vocabulary). Include English and Turkish explanations.`,
         config: {
           responseMimeType: 'application/json',
           responseSchema: {

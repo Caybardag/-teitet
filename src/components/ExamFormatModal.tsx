@@ -9,13 +9,15 @@ interface ExamFormatModalProps {
 const SECTIONS = [
   {
     name: 'Grammar (Structure)',
+    verified: true,
     timing: '10 min',
-    structure: 'Part 1: 15 fill-in-the-blank sentences · Part 2: 12 error-identification items (A–D)',
-    focus: 'A2–B2 verb tenses, modals, passive voice, conditionals, agreement, parallel structure',
-    trNote: '15 boşluk doldurma ve 12 cümledeki hatalı bölümü (A–D) bulma sorusundan oluşur.',
+    structure: '15 fill-in-the-blank multiple-choice questions (verified Essential structure)',
+    focus: 'A2–B2 verb tenses, modals, passive voice, conditionals, relative clauses, parallel structure. (Error Identification A–D is offered separately as optional Legacy / Academic Practice only.)',
+    trNote: 'Doğrulanmış Essential yapısına göre yalnızca 15 adet boşluk doldurma çoktan seçmeli sorudan oluşur. Hata bulma (Error ID) soruları yalnızca isteğe bağlı Legacy / Academic Practice bölümündedir.',
   },
   {
     name: 'Vocabulary',
+    verified: true,
     timing: 'Integrated / 8 min',
     structure: 'Part 1: 6 contextual fill-in-the-blank items · Part 2: 4 synonym & meaning-in-context items',
     focus: 'High-frequency academic & workplace lexicon at B1–B2 precision',
@@ -23,6 +25,7 @@ const SECTIONS = [
   },
   {
     name: 'Listening',
+    verified: true,
     timing: '20 min',
     structure: 'Part 1: 5 short conversations · Part 2: 2 longer dialogues/announcements · Part 3: 1 lecture (2–4 min, 5 Qs)',
     focus: 'Plays once in exam mode · Main idea, speaker attitude, conditions, inference from natural speech',
@@ -30,6 +33,7 @@ const SECTIONS = [
   },
   {
     name: 'Reading',
+    verified: true,
     timing: '20 min',
     structure: 'Part 1: ~130w (4 Qs) · Part 2: ~190w (4 Qs) · Part 3: ~435w academic passage (6 Qs)',
     focus: 'Main idea, factual detail, vocabulary in context, author purpose & inference',
@@ -37,6 +41,7 @@ const SECTIONS = [
   },
   {
     name: 'Writing (Essential-Plus)',
+    verified: true,
     timing: '25 min',
     structure: 'Part 1: Functional email/note (5 min, 50–75 words) · Part 2: Opinion essay (20 min, 175–225 words)',
     focus: 'Task completion, logical coherence, grammatical range, accurate word count',
@@ -44,10 +49,11 @@ const SECTIONS = [
   },
   {
     name: 'Speaking (Essential-Plus)',
+    verified: true,
     timing: '5 min',
     structure: 'Part 1: Personal experience (30s prep / 45s speak) · Part 2: Two-sided issue (45s prep / 60s speak)',
     focus: 'Pronunciation clarity, natural pacing, grammatical control, direct topic support',
-    trNote: 'Kısa hazırlık süresinin ardından mikrofonla ses kaydı alınır; telaffuz, akıcılık ve dilbilgisi puanlanır.',
+    trNote: 'Kısa hazırlık süresinin ardından mikrofonla ses kaydı alınır; telaffuz, akıcılık ve dilbilgisi değerlendirilir.',
   },
 ];
 
@@ -55,7 +61,7 @@ const CEFR_BANDS = [
   { band: '0.0 – 1.9', cefr: 'A1 Beginner', note: 'Foundational expressions and simple present patterns' },
   { band: '2.0 – 2.4', cefr: 'A2 Elementary', note: 'Routine everyday exchanges and short concrete texts' },
   { band: '2.5 – 3.4', cefr: 'B1 Intermediate', note: 'Independent handling of familiar school/work topics' },
-  { band: '3.5 – 4.0', cefr: 'B2 Standard Pass', note: 'Official iTEP Essential target pass benchmark' },
+  { band: '3.5 – 4.0', cefr: 'B2 Standard Pass', note: 'Common institutional B2 pass benchmark (unofficial practice reference)' },
   { band: '4.1 – 4.4', cefr: 'B2 Pass with Distinction', note: 'Strong upper-intermediate accuracy & fluency' },
   { band: '4.5 – 6.0', cefr: 'C1+ Advanced Stretch', note: 'Extended academic command beyond Essential ceiling' },
 ];
@@ -74,10 +80,10 @@ export function ExamFormatModal({ open, onClose, turkishSupport }: ExamFormatMod
         <div className="sticky top-0 bg-white border-b border-slate-200 px-6 py-4 flex items-center justify-between gap-4">
           <div>
             <h2 id="exam-format-title" className="font-display text-lg font-semibold text-slate-900">
-              2026 iTEP Essential &amp; Essential-Plus Blueprint
+              iTEP Essential &amp; Essential-Plus Structure Guide
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              Core Format (~60 min) · Essential-Plus Format (~85 min) · 0.0–6.0 CEFR Scale
+              Verified Format (Structure &amp; Timing) · iTEP-style / Unofficial Practice Content · Estimated 0.0–6.0 Practice Scoring
             </p>
           </div>
           <button
@@ -91,13 +97,38 @@ export function ExamFormatModal({ open, onClose, turkishSupport }: ExamFormatMod
         </div>
 
         <div className="p-6 space-y-8">
+          <div className="border border-slate-200 bg-slate-50 rounded-lg p-4 text-xs text-slate-700 space-y-1.5">
+            <p className="font-semibold text-slate-900">
+              Scope &amp; Scoring Notice: Verified Format vs. Estimated Practice Results
+            </p>
+            <p>
+              Sections marked <strong>Verified Format</strong> follow confirmed Essential &amp; Essential-Plus layout, timing, and item counts. All questions and listening tracks are original <strong>iTEP-style / Unofficial Practice</strong> items.
+            </p>
+            <p>
+              Overall scores use an <strong>equal-weighted average</strong> of active 0.0–6.0 skill scores (rounded to 1 decimal place). Because iTEP’s internal raw-percentage conversion is proprietary, section results are labeled <strong>Estimated Practice Score</strong> and AI Speaking/Writing feedback is labeled <strong>AI Estimated Score</strong>—neither represents an official iTEP exam or examiner score.
+            </p>
+            {turkishSupport && (
+              <p className="text-blue-900 pt-1">
+                TR Bilgilendirme: &ldquo;Verified Format&rdquo; yalnızca doğrulanmış bölüm yapısını ifade eder. Genel puan, her becerinin eşit ağırlıklı ortalamasıdır (1 ondalık). Ham doğruluk oranını 0–6 aralığına çeviren resmi formül kamuya açık olmadığından puanlar &ldquo;Estimated Practice Score&rdquo;, yapay zekâ değerlendirmeleri ise &ldquo;AI Estimated Score&rdquo; olarak sunulur; gerçek iTEP sınav sonucu değildir.
+              </p>
+            )}
+          </div>
+
           <section className="space-y-3">
             <h3 className="text-sm font-semibold text-slate-900">Section Structure &amp; Question Types</h3>
             <div className="divide-y divide-slate-200 border border-slate-200 rounded-lg">
               {SECTIONS.map((sec) => (
                 <div key={sec.name} className="p-4 space-y-1">
                   <div className="flex items-center justify-between gap-4">
-                    <span className="text-sm font-semibold text-slate-900">{sec.name}</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="text-sm font-semibold text-slate-900">{sec.name}</span>
+                      {sec.verified && (
+                        <>
+                          <span aria-hidden="true" className="text-slate-300">·</span>
+                          <span className="text-xs font-medium text-emerald-700">Verified Format</span>
+                        </>
+                      )}
+                    </div>
                     <span className="text-xs font-mono-tabular text-slate-600">{sec.timing}</span>
                   </div>
                   <p className="text-xs text-slate-700">{sec.structure}</p>
@@ -113,14 +144,16 @@ export function ExamFormatModal({ open, onClose, turkishSupport }: ExamFormatMod
           </section>
 
           <section className="space-y-3">
-            <h3 className="text-sm font-semibold text-slate-900">iTEP Essential Score &amp; CEFR Mapping</h3>
+            <h3 className="text-sm font-semibold text-slate-900">
+              Estimated Practice Score &amp; CEFR Reference (Unofficial)
+            </h3>
             <div className="overflow-x-auto border border-slate-200 rounded-lg">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
                   <tr>
-                    <th className="py-2.5 px-4 font-medium">iTEP Score</th>
+                    <th className="py-2.5 px-4 font-medium">Estimated Score</th>
                     <th className="py-2.5 px-4 font-medium">CEFR Tier</th>
-                    <th className="py-2.5 px-4 font-medium">Proficiency Benchmark</th>
+                    <th className="py-2.5 px-4 font-medium">Study Reference</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-200">

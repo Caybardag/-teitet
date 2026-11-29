@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { CheckCircle2, Clock, Play, Square } from 'lucide-react';
 import {
-  GRAMMAR_QUESTIONS,
+  ESSENTIAL_GRAMMAR_QUESTIONS,
   LISTENING_TRACKS,
   READING_PASSAGES,
   VOCABULARY_QUESTIONS,
@@ -47,7 +47,7 @@ export function MockExamSimulator({
   const examData = useMemo(() => {
     if (mode === 'mini') {
       return {
-        grammar: GRAMMAR_QUESTIONS.slice(0, 5),
+        grammar: ESSENTIAL_GRAMMAR_QUESTIONS.slice(0, 5),
         vocabulary: VOCABULARY_QUESTIONS.slice(0, 4),
         listening: [
           LISTENING_TRACKS[0],
@@ -57,7 +57,7 @@ export function MockExamSimulator({
       };
     }
     return {
-      grammar: GRAMMAR_QUESTIONS,
+      grammar: ESSENTIAL_GRAMMAR_QUESTIONS,
       vocabulary: VOCABULARY_QUESTIONS,
       listening: LISTENING_TRACKS,
       reading: READING_PASSAGES,
@@ -226,17 +226,23 @@ export function MockExamSimulator({
     return (
       <div className="space-y-6">
         <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-2">
+          <div className="text-xs text-slate-500">
+            iTEP-style / Unofficial Practice · Verified Exam Format
+          </div>
           <h1 className="font-display text-xl font-semibold text-slate-900">
-            2026 iTEP Essential Timed Mock Simulator
+            iTEP-style Essential Timed Practice Simulator
           </h1>
           <p className="text-sm text-slate-600 max-w-2xl">
-            Experience official timed section transitions, single-play Listening audio rules, and
-            instant 0.0–6.0 CEFR score certification.
+            Simulate timed section transitions, single-play Listening rules, and receive an{' '}
+            <strong>Estimated Practice Score</strong> (equal-weighted 0.0–6.0 average rounded to 1 decimal).
+            Grammar uses the verified 15-question fill-in-the-blank Essential format.
           </p>
           {turkishSupport && (
             <p className="text-xs text-blue-900 bg-blue-50 border border-blue-100 rounded-md px-3 py-2 mt-2">
-              TR Destek: Gerçek iTEP Essential sınavında dinleme parçaları yalnızca 1 kez çalınır ve
-              süre bölüm sonunda otomatik ilerler. Aşağıdan deneme formatını seçebilirsiniz.
+              TR Destek: Bu simülasyondaki sorular iTEP tarzında resmi olmayan (unofficial) pratik
+              içerikleridir; sınav yapısı doğrulanmış Essential formatına uygundur. Dinleme parçaları
+              yalnızca 1 kez çalınır ve genel puan, beceri puanlarının eşit ağırlıklı ortalamasıyla
+              Tahmini Pratik Puanı olarak hesaplanır (gerçek iTEP sınav sonucu değildir).
             </p>
           )}
         </div>
@@ -252,16 +258,16 @@ export function MockExamSimulator({
             },
             {
               id: 'core' as ExamMode,
-              title: 'iTEP Essential Core',
+              title: 'iTEP-style Essential Core',
               duration: '50 min',
-              detail: 'Standard certificate test covering Grammar, Vocabulary, Listening, and Reading.',
+              detail: 'Unofficial practice test covering Grammar (15 fill-in-the-blank), Vocabulary, Listening, and Reading.',
               cta: 'Start Essential Core',
             },
             {
               id: 'plus' as ExamMode,
-              title: 'iTEP Essential-Plus Full',
+              title: 'iTEP-style Essential-Plus Full',
               duration: '80 min',
-              detail: 'Full comprehension suite plus timed Part 2 Opinion Essay evaluation.',
+              detail: 'Full comprehension practice suite plus timed Part 2 Opinion Essay estimate.',
               cta: 'Start Essential-Plus',
             },
           ].map((card) => (
@@ -302,18 +308,19 @@ export function MockExamSimulator({
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 mb-1">
               <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
-              <span>Mock Exam Completed &amp; Logged</span>
+              <span>Practice Mock Completed &amp; Logged</span>
             </div>
             <h2 className="font-display text-xl font-bold text-slate-900">
-              Official Score Estimate: {result.cefrLevel}
+              Estimated Practice Score: {result.cefrLevel}
             </h2>
             <p className="text-xs text-slate-500 mt-1">
               Objective Accuracy: {result.correctCount} / {result.totalObjectiveCount} correct ·
-              Duration {Math.round(result.durationSeconds / 60)} min
+              Duration {Math.round(result.durationSeconds / 60)} min · Equal-weighted skill average (0.0–6.0)
             </p>
           </div>
 
           <div className="text-right">
+            <div className="text-[11px] font-medium text-slate-500">Estimated Practice Score</div>
             <div className="font-mono-tabular text-4xl font-bold text-slate-900">
               {result.overallScore.toFixed(1)}{' '}
               <span className="text-base font-normal text-slate-400">/ 6.0</span>
@@ -326,17 +333,33 @@ export function MockExamSimulator({
           </div>
         </div>
 
+        <div className="border border-slate-200 bg-slate-50 rounded-lg p-4 text-xs text-slate-700 space-y-1">
+          <p className="font-semibold text-slate-900">
+            Estimated Practice Score vs. Official iTEP Exam Results
+          </p>
+          <p>
+            Overall score averages each section’s 0.0–6.0 estimate equally (1 decimal place). Because iTEP’s internal raw-to-scale conversion and official human examiner calibration are proprietary, this <strong>Estimated Practice Score</strong> is for self-study only and is not equivalent to an official iTEP score report.
+          </p>
+          {turkishSupport && (
+            <p className="text-blue-900 pt-1">
+              TR Not: Genel puan, her becerinin eşit ağırlıklı ortalamasıyla 1 ondalık basamağa göre hesaplanır. Gerçek iTEP sınavının iç dönüştürme formülü kamuya açık olmadığından bu sonuç resmi bir iTEP puanı değil, yalnızca çalışma amaçlı Tahmini Pratik Puanıdır.
+            </p>
+          )}
+        </div>
+
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
           {(Object.keys(result.sectionScores) as SkillKey[]).map((sk) => {
             const val = result.sectionScores[sk] ?? 0;
             return (
               <div key={sk} className="border border-slate-200 rounded-lg p-4">
-                <div className="text-xs text-slate-500">{SKILL_LABELS[sk]}</div>
+                <div className="text-xs text-slate-500">
+                  {SKILL_LABELS[sk]} {sk === 'writing' ? '(Word-Count Est.)' : ''}
+                </div>
                 <div className="font-mono-tabular text-xl font-bold text-slate-900 mt-1">
                   {val.toFixed(1)}
                 </div>
                 <div className="text-[11px] text-slate-500 mt-0.5">
-                  {getCEFRFromScore(val).code}
+                  {getCEFRFromScore(val).code} · Skill Est.
                 </div>
               </div>
             );
@@ -399,9 +422,14 @@ export function MockExamSimulator({
       <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6">
         {section === 'grammar' && (
           <div className="space-y-6">
-            <h2 className="font-display text-base font-semibold text-slate-900">
-              Section 1 · Grammar ({examData.grammar.length} Questions)
-            </h2>
+            <div>
+              <h2 className="font-display text-base font-semibold text-slate-900">
+                Section 1 · Essential Grammar ({examData.grammar.length} Fill-in-the-Blank Questions)
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Verified Format · iTEP-style / Unofficial Practice Items
+              </p>
+            </div>
             {examData.grammar.map((q, idx) => (
               <div key={q.id} className="border border-slate-200 rounded-lg p-4 space-y-3">
                 <p className="text-sm font-medium text-slate-900">

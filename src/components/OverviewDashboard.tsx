@@ -59,11 +59,11 @@ export function OverviewDashboard({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
           <div className="lg:col-span-7 space-y-4">
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-              <span>Estimated Proficiency</span>
+              <span>Estimated Practice Score</span>
               <span aria-hidden="true">·</span>
-              <span>iTEP Essential-Plus Scale (0.0–6.0)</span>
+              <span>Equal-Weighted Skill Average (0.0–6.0)</span>
               <span aria-hidden="true">·</span>
-              <span>{totalSessions} logged evaluations</span>
+              <span>{totalSessions} logged sessions</span>
             </div>
 
             <div className="flex flex-wrap items-baseline gap-4">
@@ -94,10 +94,14 @@ export function OverviewDashboard({
               )}
             </p>
 
+            <p className="text-xs text-slate-500 max-w-2xl">
+              Practice estimates only — calculated as an equal-weighted average of your 0.0–6.0 skill estimates (1 decimal place). Not an official iTEP exam score.
+            </p>
+
             {state.turkishSupport && (
               <p className="text-xs text-blue-900 bg-blue-50/70 border border-blue-100 rounded-lg px-3.5 py-2.5">
-                TR Destek: Güncel tahmini seviyeniz {cefrInfo.turkishLabel} ({overallPlus.toFixed(1)}).
-                En hızlı puan artışı için öncelikle {SKILL_LABELS[weakestSkill]} bölümüne odaklanmanız önerilir.
+                TR Destek: Bu puan resmi iTEP sonucu değil, tüm beceri tahminlerinin eşit ağırlıklı ortalamasından oluşan Tahmini Pratik Puanıdır ({overallPlus.toFixed(1)}).
+                En hızlı gelişim için öncelikle {SKILL_LABELS[weakestSkill]} bölümüne odaklanmanız önerilir.
               </p>
             )}
           </div>
@@ -130,7 +134,7 @@ export function OverviewDashboard({
               Skill Readiness Breakdown
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
-              2026 iTEP Essential &amp; Essential-Plus sub-scores compared against your {state.targetScore.toFixed(1)} target
+              Estimated iTEP-style practice sub-scores compared against your {state.targetScore.toFixed(1)} target (educational estimate)
             </p>
           </div>
           <button
@@ -233,7 +237,7 @@ export function OverviewDashboard({
                 Score Progression
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                Historical iTEP Essential trajectory vs target benchmark
+                Estimated practice score trajectory vs target benchmark
               </p>
             </div>
             <span className="text-xs font-mono-tabular text-slate-500">

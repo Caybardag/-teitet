@@ -31,7 +31,7 @@ export function WorkspaceToolbar({
       <div className="max-w-7xl mx-auto px-4 sm:px-8 py-2.5 space-y-1.5 text-xs text-slate-600">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
-            <span className="font-medium text-slate-700">2026 iTEP Essential &amp; Essential-Plus</span>
+            <span className="font-medium text-slate-700">iTEP-style Unofficial Practice · Verified Format</span>
             <span aria-hidden="true" className="text-slate-300">·</span>
             <label htmlFor="target-score-select" className="text-slate-600">
               Target Benchmark:
@@ -60,7 +60,7 @@ export function WorkspaceToolbar({
               className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 hover:text-blue-700 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <BookOpen className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>2026 Exam Format</span>
+              <span>Verified Format Guide</span>
             </button>
 
             <span aria-hidden="true" className="text-slate-300">|</span>
@@ -84,7 +84,7 @@ export function WorkspaceToolbar({
 
         {turkishSupport && (
           <p className="text-[11px] text-blue-800">
-            Hedef Puan ({targetScore.toFixed(1)} · {targetInfo.code}): Genel Bakış’taki puan farklarını, grafikteki hedef çizgisini, yapay zekâ değerlendirme beklentisini ve pratik seviye önerisini otomatik günceller.
+            Tahmini Hedef Puan ({targetScore.toFixed(1)} · {targetInfo.code}): Resmi olmayan pratik puan farklarını, grafikteki hedef çizgisini, yapay zekâ geri bildirimini ve pratik seviye önerisini otomatik günceller.
           </p>
         )}
       </div>

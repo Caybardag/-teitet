@@ -583,14 +583,13 @@ export function SpeakingStudio({
           <p className="text-sm text-slate-600 leading-relaxed max-w-2xl">
             Press <strong>Record Immediately</strong> (or <strong>Start Timed Speaking</strong>),
             answer the prompt in English, and tap <strong>Stop &amp; Analyze Recording</strong>. The
-            system transcribes your exact speech, estimates your 0.0–6.0 iTEP score, flags mispronounced
+            system transcribes your exact speech, generates an <strong>AI Estimated Score</strong> (0.0–6.0, not an official iTEP examiner score), flags mispronounced
             words with IPA phonetic guides, and corrects grammatical mistakes.
           </p>
           {turkishSupport && (
             <p className="text-xs text-blue-900 bg-blue-50 border border-blue-100 rounded-md px-3.5 py-2.5">
               TR Destek: Henüz kayıtlı bir konuşma analizin yok. Yukarıdan &ldquo;Record Immediately&rdquo; ile
-              İngilizce konuşup kaydı durdurduğunda sesin otomatik olarak analiz edilecek; tam olarak ne
-              söylediğin, telaffuz hataların (IPA rehberiyle) ve gramer düzeltmelerin burada listelenecek.
+              İngilizce konuşup kaydı durdurduğunda sesin analiz edilir ve gerçek değerlendirici puanı yerine eğitim amaçlı <strong>AI Estimated Score</strong> (yapay zekâ tahmini puanı) üretilir.
             </p>
           )}
         </section>
@@ -605,12 +604,15 @@ export function SpeakingStudio({
                 AI Speaking &amp; Pronunciation Diagnostic Report
               </h2>
               <p className="text-xs text-slate-500 mt-0.5">
-                {activeReport.promptTitle} · {activeReport.cefrLevel}
+                {activeReport.promptTitle} · {activeReport.cefrLevel} · AI Estimated Score (not an official iTEP examiner score)
               </p>
             </div>
-            <div className="font-mono-tabular text-3xl font-bold text-slate-900">
-              {activeReport.itepScore.toFixed(1)}{' '}
-              <span className="text-sm font-normal text-slate-400">/ 6.0</span>
+            <div className="text-right">
+              <div className="text-[11px] font-medium text-slate-500">AI Estimated Score</div>
+              <div className="font-mono-tabular text-3xl font-bold text-slate-900">
+                {activeReport.itepScore.toFixed(1)}{' '}
+                <span className="text-sm font-normal text-slate-400">/ 6.0</span>
+              </div>
             </div>
           </div>
 

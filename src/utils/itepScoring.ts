@@ -57,7 +57,7 @@ export function getCEFRFromScore(rawScore: number): CEFRLevelInfo {
       label: 'B2 Standard Pass',
       turkishLabel: 'B2 Orta-Üstü (Geçer)',
       range: '3.5 – 4.0',
-      description: 'iTEP Essential target benchmark: clear argument, steady fluency, and academic comprehension.',
+      description: 'Estimated B2 pass tier: clear argument, steady fluency, and academic comprehension (unofficial practice estimate).',
     };
   }
   if (score <= 4.4) {
@@ -86,7 +86,7 @@ export function accuracyToItepScore(
   if (total <= 0) return 0;
   const ratio = Math.max(0, Math.min(1, correct / total));
 
-  // Calibrated to iTEP Essential A2-B2 scale (0.0 - 6.0)
+  // Educational practice estimate calibrated to 0.0 - 6.0 iTEP-style scale (unofficial)
   const ceilingByDifficulty: Record<CEFRDifficulty, number> = {
     A2: 3.0,
     B1: 4.0,
@@ -103,43 +103,29 @@ export function accuracyToItepScore(
   return clampItepScore(floor + ratio * (ceiling - floor));
 }
 
+// Equal-weighted arithmetic mean of active 0.0-6.0 skill scores, rounded to 1 decimal place
 export function calculateOverallItepScore(
   skillScores: Partial<Record<SkillKey, number>>,
   mode: 'core' | 'plus' = 'plus'
 ): number {
-  const weights: Record<SkillKey, number> =
+  const includedSkills: SkillKey[] =
     mode === 'core'
-      ? {
-          grammar: 0.2,
-          vocabulary: 0.15,
-          listening: 0.325,
-          reading: 0.325,
-          writing: 0,
-          speaking: 0,
-        }
-      : {
-          grammar: 0.15,
-          vocabulary: 0.1,
-          listening: 0.2,
-          reading: 0.2,
-          writing: 0.175,
-          speaking: 0.175,
-        };
+      ? ['grammar', 'vocabulary', 'listening', 'reading']
+      : ['grammar', 'vocabulary', 'listening', 'reading', 'writing', 'speaking'];
 
-  let weightedSum = 0;
-  let activeWeight = 0;
+  let sum = 0;
+  let count = 0;
 
-  (Object.keys(weights) as SkillKey[]).forEach((skill) => {
-    const w = weights[skill];
+  for (const skill of includedSkills) {
     const score = skillScores[skill];
-    if (w > 0 && typeof score === 'number' && Number.isFinite(score)) {
-      weightedSum += clampItepScore(score) * w;
-      activeWeight += w;
+    if (typeof score === 'number' && Number.isFinite(score)) {
+      sum += clampItepScore(score);
+      count += 1;
     }
-  });
+  }
 
-  if (activeWeight === 0) return 0;
-  return clampItepScore(weightedSum / activeWeight);
+  if (count === 0) return 0;
+  return clampItepScore(sum / count);
 }
 
 export function updateRollingSkillScore(

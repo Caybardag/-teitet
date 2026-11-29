@@ -181,8 +181,8 @@ export default function App() {
 
       <footer className="border-t border-slate-200 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
-          <span>iTEP Essential Prep Studio · Personal 2026 Exam Workspace</span>
-          <span>CEFR A1–B2+ Calibration · 0.0–6.0 Scoring Scale</span>
+          <span>iTEP Essential Prep Studio · iTEP-style / Unofficial Practice Workspace</span>
+          <span>Verified Exam Format · Estimated Practice Score (0.0–6.0 Educational Estimate)</span>
         </div>
       </footer>
 

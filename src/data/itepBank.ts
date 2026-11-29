@@ -8,8 +8,9 @@ import type {
   WritingPrompt,
 } from '../types/itep';
 
+// Custom iTEP-style / Unofficial Practice Question Bank
 export const GRAMMAR_QUESTIONS: GrammarQuestion[] = [
-  // PART 1: 15 Sentence Completion Questions (A2 -> B2)
+  // ESSENTIAL GRAMMAR (Verified Format): 15 Fill-in-the-Blank Questions (A2 -> B2)
   {
     id: 'g-p1-1',
     part: 1,
@@ -221,7 +222,7 @@ export const GRAMMAR_QUESTIONS: GrammarQuestion[] = [
       '"Recommend that..." gibi öneri/gereklilik yapılarından sonra özne tekil olsa bile fiil yalın (subjunctive: "complete") kalır.',
   },
 
-  // PART 2: 12 Error Identification Questions (A-D underlined segments)
+  // LEGACY / ACADEMIC PRACTICE (Not in Essential / Essential-Plus Mock): 12 Error Identification Questions
   {
     id: 'g-p2-1',
     part: 2,
@@ -511,6 +512,14 @@ export const GRAMMAR_QUESTIONS: GrammarQuestion[] = [
       'Present Perfect ("has") yapısında fiilin ikinci hali ("took") değil, üçüncü hali ("taken") kullanılır.',
   },
 ];
+
+export const ESSENTIAL_GRAMMAR_QUESTIONS: GrammarQuestion[] = GRAMMAR_QUESTIONS.filter(
+  (q) => q.part === 1
+);
+
+export const LEGACY_GRAMMAR_QUESTIONS: GrammarQuestion[] = GRAMMAR_QUESTIONS.filter(
+  (q) => q.part === 2
+);
 
 export const VOCABULARY_QUESTIONS: VocabularyQuestion[] = [
   // PART 1: 6 Fill-in-the-Blank Questions

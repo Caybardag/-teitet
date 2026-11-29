@@ -55,7 +55,9 @@ export function PracticeHub({
 }: PracticeHubProps) {
   const [skill, setSkill] = useState<PracticeSkill>(initialSkill);
   const [cefrFilter, setCefrFilter] = useState<'ALL' | CEFRDifficulty>('ALL');
-  const [partFilter, setPartFilter] = useState<'ALL' | 1 | 2 | 3>('ALL');
+  const [partFilter, setPartFilter] = useState<'ALL' | 1 | 2 | 3>(
+    initialSkill === 'grammar' ? 1 : 'ALL'
+  );
 
   // Dynamic AI-appended banks
   const [grammarBank, setGrammarBank] = useState<GrammarQuestion[]>(GRAMMAR_QUESTIONS);
@@ -92,7 +94,7 @@ export function PracticeHub({
 
   useEffect(() => {
     setSkill(initialSkill);
-    setPartFilter('ALL');
+    setPartFilter(initialSkill === 'grammar' ? 1 : 'ALL');
   }, [initialSkill]);
 
   useEffect(() => {
@@ -143,7 +145,7 @@ export function PracticeHub({
 
   const resetFilters = () => {
     setCefrFilter('ALL');
-    setPartFilter('ALL');
+    setPartFilter(skill === 'grammar' ? 1 : 'ALL');
     setGIndex(0);
     setVIndex(0);
     setLIndex(0);
@@ -152,9 +154,8 @@ export function PracticeHub({
 
   const partOptionsBySkill: Partial<Record<PracticeSkill, Array<{ value: 'ALL' | 1 | 2 | 3; label: string }>>> = {
     grammar: [
-      { value: 'ALL', label: `All Parts (${grammarBank.length})` },
-      { value: 1, label: 'Part 1 · 15 Completion' },
-      { value: 2, label: 'Part 2 · 12 Error ID' },
+      { value: 1, label: `Essential Grammar (Verified Format) · ${grammarBank.filter((q) => q.part === 1).length} Fill-in-the-Blank` },
+      { value: 2, label: `Legacy / Academic Practice · ${grammarBank.filter((q) => q.part === 2).length} Error ID` },
     ],
     vocabulary: [
       { value: 'ALL', label: `All Parts (${vocabBank.length})` },
@@ -356,7 +357,7 @@ export function PracticeHub({
                   onClick={() => {
                     stopAnyAudio();
                     setSkill(item.id);
-                    setPartFilter('ALL');
+                    setPartFilter(item.id === 'grammar' ? 1 : 'ALL');
                   }}
                   className={`px-3.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                     active
@@ -490,18 +491,29 @@ export function PracticeHub({
         </div>
       )}
 
+      <div className="flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-slate-500">
+        <span>
+          Question Bank: <strong className="font-medium text-slate-700">iTEP-style / Unofficial Practice</strong> (original study items, not official iTEP exam questions)
+        </span>
+        <span>Section layout: Verified Format</span>
+      </div>
+
       {/* GRAMMAR MODULE */}
       {skill === 'grammar' && currentGrammar && (
         <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
-            <div className="flex items-center gap-2 text-xs text-slate-500">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
               <span className="font-semibold text-slate-900">
-                Grammar · Part {currentGrammar.part} ({currentGrammar.part === 1 ? 'Sentence Completion' : 'Error Identification'})
+                {currentGrammar.part === 1
+                  ? 'Essential Grammar · Fill-in-the-Blank (Verified Format)'
+                  : 'Legacy / Academic Practice · Error Identification (Not in Essential-Plus)'}
               </span>
               <span aria-hidden="true">·</span>
               <span>CEFR {currentGrammar.cefr}</span>
               <span aria-hidden="true">·</span>
               <span>{currentGrammar.topic}</span>
+              <span aria-hidden="true">·</span>
+              <span>iTEP-style Practice</span>
             </div>
             <span className="font-mono-tabular text-xs text-slate-500">
               Item {(gIndex % filteredGrammar.length) + 1} of {filteredGrammar.length}
@@ -1175,15 +1187,18 @@ export function PracticeHub({
               <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-slate-100 pb-4">
                 <div>
                   <h3 className="font-display text-base font-semibold text-slate-900">
-                    iTEP Writing Evaluation Report
+                    Writing Practice Report · AI Estimated Score
                   </h3>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    {writingResult.cefrLevel} · {writingResult.wordCount} words
+                    {writingResult.cefrLevel} · {writingResult.wordCount} words · Educational AI estimate (not an official iTEP examiner score)
                   </p>
                 </div>
-                <div className="font-mono-tabular text-3xl font-bold text-slate-900">
-                  {writingResult.itepScore.toFixed(1)}{' '}
-                  <span className="text-sm font-normal text-slate-400">/ 6.0</span>
+                <div className="text-right">
+                  <div className="text-[11px] font-medium text-slate-500">AI Estimated Score</div>
+                  <div className="font-mono-tabular text-3xl font-bold text-slate-900">
+                    {writingResult.itepScore.toFixed(1)}{' '}
+                    <span className="text-sm font-normal text-slate-400">/ 6.0</span>
+                  </div>
                 </div>
               </div>
 

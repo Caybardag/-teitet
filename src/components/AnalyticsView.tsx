@@ -85,7 +85,7 @@ export function AnalyticsView({
               Performance Analytics &amp; Personalized Diagnostics
             </h1>
             <p className="text-xs text-slate-500 mt-1">
-              Current Profile: {overall.toFixed(1)} / 6.0 ({cefr.label}) · Target {state.targetScore.toFixed(1)}
+              Estimated Practice Score (Equal-Weighted Skill Average): {overall.toFixed(1)} / 6.0 ({cefr.label}) · Target {state.targetScore.toFixed(1)} · Not an official iTEP score
             </p>
           </div>
 

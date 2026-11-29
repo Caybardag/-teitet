@@ -1,0 +1,164 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  accuracyToItepScore,
+  analyzeWeakSpots,
+  calculateOverallItepScore,
+  clampItepScore,
+  computeScoreTrend,
+  countWords,
+  getCEFRFromScore,
+  updateRollingSkillScore,
+} from './itepScoring';
+
+test('getCEFRFromScore maps iTEP Essential 0.0-6.0 bands accurately', () => {
+  assert.equal(getCEFRFromScore(1.4).code, 'A1');
+  assert.equal(getCEFRFromScore(2.2).code, 'A2');
+  assert.equal(getCEFRFromScore(3.1).code, 'B1');
+  assert.equal(getCEFRFromScore(3.8).code, 'B2');
+  assert.equal(getCEFRFromScore(4.2).code, 'B2+');
+  assert.equal(getCEFRFromScore(5.1).code, 'C1');
+});
+
+test('clampItepScore bounds and rounds to tenths', () => {
+  assert.equal(clampItepScore(-1.2), 0);
+  assert.equal(clampItepScore(7.5), 6);
+  assert.equal(clampItepScore(3.456), 3.5);
+});
+
+test('calculateOverallItepScore computes weighted core and plus scores', () => {
+  const scores = {
+    grammar: 3.6,
+    vocabulary: 3.4,
+    listening: 3.8,
+    reading: 4.0,
+    writing: 3.2,
+    speaking: 3.0,
+  };
+  const core = calculateOverallItepScore(scores, 'core');
+  const plus = calculateOverallItepScore(scores, 'plus');
+  assert.equal(core, 3.8);
+  assert.equal(plus, 3.5);
+});
+
+test('accuracyToItepScore scales correctly across CEFR levels', () => {
+  assert.equal(accuracyToItepScore(10, 10, 'B1'), 4.0);
+  assert.equal(accuracyToItepScore(0, 10, 'B1'), 1.8);
+  assert.equal(accuracyToItepScore(10, 10, 'B2'), 4.8);
+});
+
+test('updateRollingSkillScore smoothly incorporates new performance', () => {
+  assert.equal(updateRollingSkillScore(3.0, 4.0, 0.3), 3.3);
+});
+
+test('analyzeWeakSpots ranks largest gap and highest error rate first', () => {
+  const weakSpots = analyzeWeakSpots(
+    [
+      {
+        id: '1',
+        timestamp: '2026-11-28T10:00:00Z',
+        skill: 'grammar',
+        topic: 'Conditionals',
+        cefr: 'B2',
+        correct: false,
+        score: 2.3,
+      },
+      {
+        id: '2',
+        timestamp: '2026-11-28T10:05:00Z',
+        skill: 'grammar',
+        topic: 'Conditionals',
+        cefr: 'B2',
+        correct: false,
+        score: 2.3,
+      },
+      {
+        id: '3',
+        timestamp: '2026-11-28T10:10:00Z',
+        skill: 'reading',
+        topic: 'Main Idea',
+        cefr: 'B1',
+        correct: true,
+        score: 4.0,
+      },
+    ],
+    {
+      grammar: 2.8,
+      vocabulary: 3.5,
+      listening: 3.4,
+      reading: 4.0,
+      writing: 3.6,
+      speaking: 3.1,
+    },
+    3.8
+  );
+
+  assert.equal(weakSpots[0].skill, 'grammar');
+  assert.equal(weakSpots[0].topic, 'Conditionals');
+  assert.equal(weakSpots[0].priority, 'high');
+  assert.equal(weakSpots[0].errorRate, 100);
+});
+
+test('computeScoreTrend builds trend series from mock exams or attempts', () => {
+  const fromMocks = computeScoreTrend(
+    [
+      {
+        id: 'm1',
+        timestamp: '2026-11-20T10:00:00Z',
+        mode: 'core',
+        overallScore: 3.1,
+        cefrLevel: 'B1 Intermediate',
+        durationSeconds: 1800,
+        sectionScores: { grammar: 3.0, reading: 3.2 },
+        correctCount: 18,
+        totalObjectiveCount: 25,
+      },
+      {
+        id: 'm2',
+        timestamp: '2026-11-25T10:00:00Z',
+        mode: 'plus',
+        overallScore: 3.6,
+        cefrLevel: 'B2 Standard Pass',
+        durationSeconds: 2900,
+        sectionScores: { grammar: 3.5, reading: 3.8 },
+        correctCount: 21,
+        totalObjectiveCount: 25,
+      },
+    ],
+    []
+  );
+  assert.equal(fromMocks.length, 2);
+  assert.equal(fromMocks[1].score, 3.6);
+});
+
+test('countWords accurately counts words ignoring extra whitespace', () => {
+  assert.equal(countWords(''), 0);
+  assert.equal(countWords('   one   two\nthree  '), 3);
+});
+
+test('2026 iTEP Essential question bank matches official part counts', async () => {
+  const bank = await import('../data/itepBank');
+  assert.equal(bank.GRAMMAR_QUESTIONS.filter((q) => q.part === 1).length, 15);
+  assert.equal(bank.GRAMMAR_QUESTIONS.filter((q) => q.part === 2).length, 12);
+  assert.equal(bank.VOCABULARY_QUESTIONS.filter((q) => q.part === 1).length, 6);
+  assert.equal(bank.VOCABULARY_QUESTIONS.filter((q) => q.part === 2).length, 4);
+
+  const lP1 = bank.LISTENING_TRACKS.filter((t) => t.part === 1);
+  const lP2 = bank.LISTENING_TRACKS.filter((t) => t.part === 2);
+  const lP3 = bank.LISTENING_TRACKS.filter((t) => t.part === 3);
+  assert.equal(lP1.length, 5);
+  assert.equal(lP2.length, 2);
+  assert.equal(lP3.length, 1);
+  assert.equal(lP3[0].questions.length, 5);
+
+  const lectureWords = countWords(lP3[0].dialogue.map((d) => d.text).join(' '));
+  assert.ok(lectureWords >= 300, `Expected lecture >= 300 words for 2-4 min audio, got ${lectureWords}`);
+
+  assert.equal(bank.READING_PASSAGES.length, 3);
+  assert.equal(bank.READING_PASSAGES[0].questions.length, 4);
+  assert.equal(bank.READING_PASSAGES[1].questions.length, 4);
+  assert.equal(bank.READING_PASSAGES[2].questions.length, 6);
+  assert.equal(bank.WRITING_PROMPTS.length, 4);
+  assert.equal(bank.SPEAKING_PROMPTS.length, 4);
+});
+

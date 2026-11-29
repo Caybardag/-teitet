@@ -1,0 +1,196 @@
+import { useEffect, useState } from 'react';
+import { AnalyticsView } from './components/AnalyticsView';
+import { ExamFormatModal } from './components/ExamFormatModal';
+import { HeaderBar } from './components/HeaderBar';
+import { MockExamSimulator } from './components/MockExamSimulator';
+import { OverviewDashboard } from './components/OverviewDashboard';
+import { PracticeHub } from './components/PracticeHub';
+import { SpeakingStudio } from './components/SpeakingStudio';
+import { WorkspaceToolbar } from './components/WorkspaceToolbar';
+import type {
+  AIStudyInsights,
+  MockExamResult,
+  NavTab,
+  PracticeAttempt,
+  SkillKey,
+  SpeakingAnalysisResult,
+  UserStudyState,
+  WritingEvaluationResult,
+} from './types/itep';
+import { updateRollingSkillScore } from './utils/itepScoring';
+import { loadStudyState, resetStudyState, saveStudyState } from './utils/storage';
+
+export default function App() {
+  const [state, setState] = useState<UserStudyState>(() => loadStudyState());
+  const [activeTab, setActiveTab] = useState<NavTab>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab');
+    if (
+      tabParam === 'overview' ||
+      tabParam === 'practice' ||
+      tabParam === 'speaking' ||
+      tabParam === 'mock' ||
+      tabParam === 'analytics'
+    ) {
+      return tabParam;
+    }
+    return 'overview';
+  });
+  const [practiceSkill, setPracticeSkill] = useState<Exclude<SkillKey, 'speaking'>>('grammar');
+  const [formatModalOpen, setFormatModalOpen] = useState(false);
+
+  useEffect(() => {
+    saveStudyState(state);
+  }, [state]);
+
+  const handleOpenPracticeSkill = (skill: Exclude<SkillKey, 'speaking'>) => {
+    setPracticeSkill(skill);
+    setActiveTab('practice');
+  };
+
+  const handleRecordAttempt = (attempt: PracticeAttempt) => {
+    setState((prev) => ({
+      ...prev,
+      attempts: [...prev.attempts, attempt],
+      skillScores: {
+        ...prev.skillScores,
+        [attempt.skill]: updateRollingSkillScore(
+          prev.skillScores[attempt.skill],
+          attempt.score,
+          0.25
+        ),
+      },
+    }));
+  };
+
+  const handleSaveSpeakingAnalysis = (result: SpeakingAnalysisResult) => {
+    setState((prev) => ({
+      ...prev,
+      speakingHistory: [result, ...prev.speakingHistory],
+      skillScores: {
+        ...prev.skillScores,
+        speaking: updateRollingSkillScore(prev.skillScores.speaking, result.itepScore, 0.45),
+      },
+    }));
+  };
+
+  const handleSaveWritingEvaluation = (result: WritingEvaluationResult) => {
+    setState((prev) => ({
+      ...prev,
+      writingHistory: [result, ...prev.writingHistory],
+      skillScores: {
+        ...prev.skillScores,
+        writing: updateRollingSkillScore(prev.skillScores.writing, result.itepScore, 0.45),
+      },
+    }));
+  };
+
+  const handleCompleteMockExam = (result: MockExamResult) => {
+    setState((prev) => {
+      const updatedScores = { ...prev.skillScores };
+      (Object.keys(result.sectionScores) as SkillKey[]).forEach((sk) => {
+        const val = result.sectionScores[sk];
+        if (typeof val === 'number') {
+          updatedScores[sk] = updateRollingSkillScore(updatedScores[sk], val, 0.5);
+        }
+      });
+      return {
+        ...prev,
+        skillScores: updatedScores,
+        mockHistory: [...prev.mockHistory, result],
+      };
+    });
+  };
+
+  const handleSaveInsights = (insights: AIStudyInsights) => {
+    setState((prev) => ({
+      ...prev,
+      latestInsights: insights,
+    }));
+  };
+
+  const handleResetProgress = () => {
+    const fresh = resetStudyState();
+    setState(fresh);
+  };
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <HeaderBar
+        activeTab={activeTab}
+        onSelectTab={setActiveTab}
+        onStartMock={() => setActiveTab('mock')}
+      />
+
+      <WorkspaceToolbar
+        targetScore={state.targetScore}
+        onChangeTargetScore={(score) => setState((prev) => ({ ...prev, targetScore: score }))}
+        turkishSupport={state.turkishSupport}
+        onToggleTurkishSupport={() =>
+          setState((prev) => ({ ...prev, turkishSupport: !prev.turkishSupport }))
+        }
+        onOpenFormatGuide={() => setFormatModalOpen(true)}
+      />
+
+      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-8 py-8">
+        {activeTab === 'overview' && (
+          <OverviewDashboard
+            state={state}
+            onNavigateTab={setActiveTab}
+            onOpenPracticeSkill={handleOpenPracticeSkill}
+          />
+        )}
+
+        {activeTab === 'practice' && (
+          <PracticeHub
+            initialSkill={practiceSkill}
+            targetScore={state.targetScore}
+            turkishSupport={state.turkishSupport}
+            onRecordAttempt={handleRecordAttempt}
+            onSaveWritingEvaluation={handleSaveWritingEvaluation}
+          />
+        )}
+
+        {activeTab === 'speaking' && (
+          <SpeakingStudio
+            targetScore={state.targetScore}
+            turkishSupport={state.turkishSupport}
+            history={state.speakingHistory}
+            onSaveAnalysis={handleSaveSpeakingAnalysis}
+          />
+        )}
+
+        {activeTab === 'mock' && (
+          <MockExamSimulator
+            targetScore={state.targetScore}
+            turkishSupport={state.turkishSupport}
+            onCompleteExam={handleCompleteMockExam}
+          />
+        )}
+
+        {activeTab === 'analytics' && (
+          <AnalyticsView
+            state={state}
+            onSaveInsights={handleSaveInsights}
+            onResetProgress={handleResetProgress}
+            onOpenPracticeSkill={handleOpenPracticeSkill}
+            onNavigateTab={setActiveTab}
+          />
+        )}
+      </main>
+
+      <footer className="border-t border-slate-200 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-4 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500">
+          <span>iTEP Essential Prep Studio · Personal 2026 Exam Workspace</span>
+          <span>CEFR A1–B2+ Calibration · 0.0–6.0 Scoring Scale</span>
+        </div>
+      </footer>
+
+      <ExamFormatModal
+        open={formatModalOpen}
+        onClose={() => setFormatModalOpen(false)}
+        turkishSupport={state.turkishSupport}
+      />
+    </div>
+  );
+}

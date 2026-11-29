@@ -1,0 +1,6 @@
+{
+  "name": "iTEP Essential Prep Studio",
+  "description": "2026-aligned iTEP Essential & Essential-Plus preparation platform with Grammar, Vocabulary, Listening, Reading, Writing, and AI Speaking Analysis.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

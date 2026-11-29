@@ -61,9 +61,10 @@ const CEFR_BANDS = [
   { band: '0.0 – 1.9', cefr: 'A1 Beginner', note: 'Foundational expressions and simple present patterns' },
   { band: '2.0 – 2.4', cefr: 'A2 Elementary', note: 'Routine everyday exchanges and short concrete texts' },
   { band: '2.5 – 3.4', cefr: 'B1 Intermediate', note: 'Independent handling of familiar school/work topics' },
-  { band: '3.5 – 4.0', cefr: 'B2 Standard Pass', note: 'Common institutional B2 pass benchmark (unofficial practice reference)' },
-  { band: '4.1 – 4.4', cefr: 'B2 Pass with Distinction', note: 'Strong upper-intermediate accuracy & fluency' },
-  { band: '4.5 – 6.0', cefr: 'C1+ Advanced Stretch', note: 'Extended academic command beyond Essential ceiling' },
+  { band: '3.5 – 3.9', cefr: 'B2 Upper-Intermediate (Lower)', note: 'Standard institutional B2 entry benchmark (unofficial practice reference)' },
+  { band: '4.0 – 4.4', cefr: 'B2 Upper-Intermediate (Upper)', note: 'Strong upper-intermediate accuracy & fluency' },
+  { band: '4.5 – 5.4', cefr: 'C1 Advanced', note: 'Effective operational command across complex academic discourse' },
+  { band: '5.5 – 6.0', cefr: 'C2 Mastery', note: 'Near-native precision and fluency beyond Essential target tiers' },
 ];
 
 export function ExamFormatModal({ open, onClose, turkishSupport }: ExamFormatModalProps) {

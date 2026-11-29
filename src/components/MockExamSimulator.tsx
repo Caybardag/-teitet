@@ -9,8 +9,9 @@ import {
 import type { MockExamResult, SkillKey } from '../types/itep';
 import { playBase64Wav, speakViaWebSpeech } from '../utils/audioPlayer';
 import {
-  accuracyToItepScore,
   calculateOverallItepScore,
+  estimatePracticeScoreFromAccuracy,
+  estimatePracticeWritingScoreFromWordCount,
   getCEFRFromScore,
   SKILL_LABELS,
 } from '../utils/itepScoring';
@@ -176,16 +177,22 @@ export function MockExamSimulator({
     });
 
     const sectionScores: Partial<Record<SkillKey, number>> = {
-      grammar: accuracyToItepScore(gCorrect, examData.grammar.length, 'B1'),
-      vocabulary: accuracyToItepScore(vCorrect, examData.vocabulary.length, 'B2'),
-      listening: accuracyToItepScore(lCorrect, lTotal, 'B1'),
-      reading: accuracyToItepScore(rCorrect, rTotal, 'B2'),
+      grammar: estimatePracticeScoreFromAccuracy(gCorrect, examData.grammar.length, 'B1'),
+      vocabulary: estimatePracticeScoreFromAccuracy(vCorrect, examData.vocabulary.length, 'B2'),
+      listening: estimatePracticeScoreFromAccuracy(lCorrect, lTotal, 'B1'),
+      reading: estimatePracticeScoreFromAccuracy(rCorrect, rTotal, 'B2'),
+    };
+
+    const sectionAccuracy: Partial<Record<SkillKey, { correct: number; total: number }>> = {
+      grammar: { correct: gCorrect, total: examData.grammar.length },
+      vocabulary: { correct: vCorrect, total: examData.vocabulary.length },
+      listening: { correct: lCorrect, total: lTotal },
+      reading: { correct: rCorrect, total: rTotal },
     };
 
     if (mode === 'plus') {
       const wc = writingResponse.trim() ? writingResponse.trim().split(/\s+/).length : 0;
-      const wScore = wc >= 50 ? Math.min(4.4, 2.8 + (wc / 180) * 1.4) : wc > 0 ? 2.1 : 1.5;
-      sectionScores.writing = Math.round(wScore * 10) / 10;
+      sectionScores.writing = estimatePracticeWritingScoreFromWordCount(wc);
     }
 
     const overallScore = calculateOverallItepScore(
@@ -207,6 +214,7 @@ export function MockExamSimulator({
       cefrLevel: cefr.label,
       durationSeconds: elapsed,
       sectionScores,
+      sectionAccuracy,
       correctCount: totalCorrect,
       totalObjectiveCount: totalObjective,
     };
@@ -350,6 +358,8 @@ export function MockExamSimulator({
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-4">
           {(Object.keys(result.sectionScores) as SkillKey[]).map((sk) => {
             const val = result.sectionScores[sk] ?? 0;
+            const raw = result.sectionAccuracy?.[sk];
+            const pct = raw && raw.total > 0 ? Math.round((raw.correct / raw.total) * 100) : null;
             return (
               <div key={sk} className="border border-slate-200 rounded-lg p-4">
                 <div className="text-xs text-slate-500">
@@ -359,8 +369,13 @@ export function MockExamSimulator({
                   {val.toFixed(1)}
                 </div>
                 <div className="text-[11px] text-slate-500 mt-0.5">
-                  {getCEFRFromScore(val).code} · Skill Est.
+                  {getCEFRFromScore(val).code} · Estimated Practice Score
                 </div>
+                {raw && pct !== null && (
+                  <div className="text-[11px] font-mono-tabular text-slate-600 mt-1">
+                    Raw: {raw.correct}/{raw.total} ({pct}%)
+                  </div>
+                )}
               </div>
             );
           })}

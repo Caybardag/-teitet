@@ -11,7 +11,7 @@ export type CEFRDifficulty = 'A2' | 'B1' | 'B2';
 export type NavTab = 'overview' | 'practice' | 'speaking' | 'mock' | 'analytics';
 
 export interface CEFRLevelInfo {
-  code: 'A1' | 'A2' | 'B1' | 'B2' | 'B2+' | 'C1';
+  code: 'A1' | 'A2' | 'B1' | 'B2' | 'B2+' | 'C1' | 'C2';
   label: string;
   turkishLabel: string;
   range: string;
@@ -208,6 +208,7 @@ export interface MockExamResult {
   cefrLevel: string;
   durationSeconds: number;
   sectionScores: Partial<Record<SkillKey, number>>;
+  sectionAccuracy?: Partial<Record<SkillKey, { correct: number; total: number }>>;
   correctCount: number;
   totalObjectiveCount: number;
 }

@@ -7,20 +7,23 @@ import {
   clampItepScore,
   computeScoreTrend,
   countWords,
+  estimatePracticeScoreFromAccuracy,
+  estimatePracticeWritingScoreFromWordCount,
   getCEFRFromScore,
   updateRollingSkillScore,
 } from './itepScoring';
 
-test('getCEFRFromScore maps iTEP Essential 0.0-6.0 bands accurately', () => {
+test('getCEFRFromScore maps verified 0.0-6.0 iTEP CEFR bands accurately', () => {
   assert.equal(getCEFRFromScore(1.4).code, 'A1');
   assert.equal(getCEFRFromScore(2.2).code, 'A2');
   assert.equal(getCEFRFromScore(3.1).code, 'B1');
   assert.equal(getCEFRFromScore(3.8).code, 'B2');
   assert.equal(getCEFRFromScore(4.2).code, 'B2+');
   assert.equal(getCEFRFromScore(5.1).code, 'C1');
+  assert.equal(getCEFRFromScore(5.7).code, 'C2');
 });
 
-test('clampItepScore bounds and rounds to tenths', () => {
+test('clampItepScore bounds and rounds to 0.1 increments', () => {
   assert.equal(clampItepScore(-1.2), 0);
   assert.equal(clampItepScore(7.5), 6);
   assert.equal(clampItepScore(3.456), 3.5);
@@ -41,10 +44,13 @@ test('calculateOverallItepScore computes equal-weighted skill average to 1 decim
   assert.equal(plus, 3.5);
 });
 
-test('accuracyToItepScore scales correctly across CEFR levels', () => {
+test('estimatePracticeScoreFromAccuracy provides bounded unofficial CEFR practice estimates', () => {
+  assert.equal(estimatePracticeScoreFromAccuracy(10, 10, 'B1'), 4.0);
+  assert.equal(estimatePracticeScoreFromAccuracy(0, 10, 'B1'), 1.8);
+  assert.equal(estimatePracticeScoreFromAccuracy(10, 10, 'B2'), 4.8);
   assert.equal(accuracyToItepScore(10, 10, 'B1'), 4.0);
-  assert.equal(accuracyToItepScore(0, 10, 'B1'), 1.8);
-  assert.equal(accuracyToItepScore(10, 10, 'B2'), 4.8);
+  assert.equal(estimatePracticeWritingScoreFromWordCount(0), 1.5);
+  assert.equal(estimatePracticeWritingScoreFromWordCount(180), 4.2);
 });
 
 test('updateRollingSkillScore smoothly incorporates new performance', () => {

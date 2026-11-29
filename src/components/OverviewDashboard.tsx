@@ -77,7 +77,7 @@ export function OverviewDashboard({
             </div>
 
             <p className="text-sm text-slate-600 max-w-2xl leading-relaxed">
-              {cefrInfo.description} Core comprehension average (Grammar, Listening, Reading) is{' '}
+              {cefrInfo.description} Core practice average (Grammar, Vocabulary, Listening, Reading) is{' '}
               <span className="font-mono-tabular font-semibold text-slate-900">
                 {overallCore.toFixed(1)}
               </span>

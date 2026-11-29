@@ -26,7 +26,7 @@ import type {
   WritingEvaluationResult,
 } from '../types/itep';
 import { playBase64Wav, speakViaWebSpeech } from '../utils/audioPlayer';
-import { accuracyToItepScore, countWords } from '../utils/itepScoring';
+import { countWords, estimatePracticeScoreFromAccuracy } from '../utils/itepScoring';
 
 type PracticeSkill = Exclude<SkillKey, 'speaking'>;
 
@@ -204,7 +204,7 @@ export function PracticeHub({
       topic: meta.topic,
       cefr: meta.cefr,
       correct: isCorrect,
-      score: accuracyToItepScore(isCorrect ? 1 : 0, 1, meta.cefr),
+      score: estimatePracticeScoreFromAccuracy(isCorrect ? 1 : 0, 1, meta.cefr),
     });
   };
 

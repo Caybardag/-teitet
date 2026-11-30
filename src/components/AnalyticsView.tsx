@@ -10,6 +10,7 @@ import {
   SKILL_LABELS,
 } from '../utils/itepScoring';
 import { ScoreTrendChart } from './ScoreTrendChart';
+import { postJson } from '../utils/apiClient';
 
 interface AnalyticsViewProps {
   state: UserStudyState;
@@ -56,21 +57,17 @@ export function AnalyticsView({
     setInsightsError(null);
 
     try {
-      const res = await fetch('/api/analytics/insights', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const data = await postJson<AIStudyInsights>(
+        '/api/analytics/insights',
+        {
           skillScores: assessedScores,
           weakSpots: weakSpots.slice(0, 5),
           targetScore: state.targetScore,
           recentMistakes,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to generate AI diagnostic insights.');
-      }
-      onSaveInsights(data as AIStudyInsights);
+        },
+        { fallbackError: 'Failed to generate AI diagnostic insights.' }
+      );
+      onSaveInsights(data);
     } catch (err) {
       setInsightsError(err instanceof Error ? err.message : 'Unable to analyze profile.');
     } finally {

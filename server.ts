@@ -2,7 +2,7 @@ import 'dotenv/config';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -28,22 +28,72 @@ function getAiClient(): GoogleGenAI {
   });
 }
 
-async function withRetry<T>(fn: () => Promise<T>, maxRetries = 2): Promise<T> {
+function isTransientError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err);
+  return (
+    msg.includes('503') ||
+    msg.includes('UNAVAILABLE') ||
+    msg.includes('429') ||
+    msg.includes('RESOURCE_EXHAUSTED') ||
+    msg.includes('DEADLINE_EXCEEDED')
+  );
+}
+
+async function withRetry<T>(fn: () => Promise<T>, maxRetries = 1): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     try {
       return await fn();
     } catch (err) {
       lastErr = err;
-      const msg = err instanceof Error ? err.message : String(err);
-      const isTransient = msg.includes('503') || msg.includes('UNAVAILABLE');
-      if (!isTransient || attempt === maxRetries) {
+      if (!isTransientError(err) || attempt === maxRetries) {
         throw err;
       }
-      await new Promise((r) => setTimeout(r, 600 * (attempt + 1)));
+      await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
     }
   }
   throw lastErr;
+}
+
+async function generateWithFastFallback(
+  ai: GoogleGenAI,
+  params: {
+    contents: Parameters<GoogleGenAI['models']['generateContent']>[0]['contents'];
+    config?: Record<string, unknown>;
+  }
+) {
+  try {
+    return await ai.models.generateContent({
+      model: 'gemini-4-hydrogen',
+      contents: params.contents,
+      config: {
+        ...params.config,
+        thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+      },
+    });
+  } catch (err) {
+    if (!isTransientError(err)) {
+      throw err;
+    }
+    console.warn('gemini-4-hydrogen transient failure, falling back to gemini-3.1-flash-lite:', err);
+    return await withRetry(
+      () =>
+        ai.models.generateContent({
+          model: 'gemini-3.1-flash-lite',
+          contents: params.contents,
+          config: params.config,
+        }),
+      1
+    );
+  }
+}
+
+function parseModelJson<T>(rawText: string | undefined, fallback: string): T {
+  const cleaned = (rawText ?? fallback)
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '');
+  return JSON.parse(cleaned || fallback) as T;
 }
 
 function handleGeminiError(res: express.Response, err: unknown) {
@@ -86,14 +136,14 @@ app.post('/api/speaking/analyze', async (req, res) => {
     const ai = getAiClient();
     let verbatimTranscript = (transcriptOverride ?? '').trim();
 
-    // Step 1: If audio is provided, transcribe verbatim using gemini-3.5-transcribe
+    // Step 1: If audio is provided, transcribe verbatim using gemini-3.5-transcribe (single fast pass)
     if (audioBase64) {
       const cleanMime = typeof mimeType === 'string' && mimeType.startsWith('audio/')
         ? mimeType.split(';')[0]
         : 'audio/webm';
 
       try {
-        const transcribeRes = await withRetry(() => ai.models.generateContent({
+        const transcribeRes = await ai.models.generateContent({
           model: 'gemini-3.5-transcribe',
           contents: {
             parts: [
@@ -108,7 +158,7 @@ app.post('/api/speaking/analyze', async (req, res) => {
               },
             ],
           },
-        }));
+        });
         if (transcribeRes.text?.trim()) {
           verbatimTranscript = transcribeRes.text.trim();
         }
@@ -153,8 +203,7 @@ Instructions:
     }
     parts.push({ text: evaluationPrompt });
 
-    const evalRes = await withRetry(() => ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
+    const evalRes = await generateWithFastFallback(ai, {
       contents: { parts },
       config: {
         responseMimeType: 'application/json',
@@ -231,9 +280,9 @@ Instructions:
           ],
         },
       },
-    }));
+    });
 
-    const parsed = JSON.parse((evalRes.text ?? '{}').trim());
+    const parsed = parseModelJson<Record<string, unknown>>(evalRes.text, '{}');
     if (!parsed.transcript && verbatimTranscript) {
       parsed.transcript = verbatimTranscript;
     }
@@ -255,8 +304,7 @@ app.post('/api/writing/evaluate', async (req, res) => {
     const ai = getAiClient();
     const wordCount = essay.trim().split(/\s+/).length;
 
-    const response = await withRetry(() => ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
+    const response = await generateWithFastFallback(ai, {
       contents: `You are an iTEP-style Writing practice coach providing an AI Estimated Score (educational coaching estimate only—not a real iTEP examiner score).
 Evaluate the following Part ${part} practice response (${minWords}-${maxWords} words target; learner wrote ${wordCount} words; target benchmark: ${targetScore}).
 
@@ -317,9 +365,9 @@ Provide an AI Estimated Score on the 0.0-6.0 scale (0.1 increments) for study gu
           ],
         },
       },
-    }));
+    });
 
-    const parsed = JSON.parse((response.text ?? '{}').trim());
+    const parsed = parseModelJson<Record<string, unknown>>(response.text, '{}');
     parsed.wordCount = wordCount;
     res.json(parsed);
   } catch (err) {
@@ -467,8 +515,7 @@ app.post('/api/drill/generate', async (req, res) => {
     const ai = getAiClient();
 
     if (skill === 'grammar') {
-      const response = await withRetry(() => ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+      const response = await generateWithFastFallback(ai, {
         contents: `Generate 3 original iTEP-style unofficial practice Grammar questions at CEFR ${difficulty} level${focusTopic ? ` focusing on "${focusTopic}"` : ''}.
 All 3 questions must follow the Essential fill-in-the-blank multiple-choice format (part: 1, sentence completion with "_____" and 4 options A-D). Do NOT generate error identification questions.
 Provide English explanation and concise Turkish support explanation in turkishExplanation.`,
@@ -504,14 +551,13 @@ Provide English explanation and concise Turkish support explanation in turkishEx
             },
           },
         },
-      }));
-      res.json({ skill: 'grammar', items: JSON.parse((response.text ?? '[]').trim()) });
+      });
+      res.json({ skill: 'grammar', items: parseModelJson<unknown[]>(response.text, '[]') });
       return;
     }
 
     if (skill === 'vocabulary') {
-      const response = await withRetry(() => ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+      const response = await generateWithFastFallback(ai, {
         contents: `Generate 3 original iTEP-style unofficial practice Vocabulary questions at CEFR ${difficulty} level${focusTopic ? ` focusing on "${focusTopic}"` : ''}.
 Mix Part 1 (contextual fill-in-the-blank) and Part 2 (contextual synonym in a sentence). Include English explanation and concise Turkish explanation.`,
         config: {
@@ -536,16 +582,15 @@ Mix Part 1 (contextual fill-in-the-blank) and Part 2 (contextual synonym in a se
             },
           },
         },
-      }));
-      res.json({ skill: 'vocabulary', items: JSON.parse((response.text ?? '[]').trim()) });
+      });
+      res.json({ skill: 'vocabulary', items: parseModelJson<unknown[]>(response.text, '[]') });
       return;
     }
 
     if (skill === 'reading') {
       const wordTarget = difficulty === 'A2' ? '130' : difficulty === 'B1' ? '200' : '360';
       const partNum = difficulty === 'A2' ? 1 : difficulty === 'B1' ? 2 : 3;
-      const response = await withRetry(() => ai.models.generateContent({
-        model: 'gemini-4-hydrogen',
+      const response = await generateWithFastFallback(ai, {
         contents: `Generate 1 original iTEP-style unofficial practice Reading Part ${partNum} passage (~${wordTarget} words across 2-4 paragraphs) at CEFR ${difficulty} level${focusTopic ? ` on "${focusTopic}"` : ''}, with 3 multiple-choice comprehension questions (main idea, detail, inference/vocabulary). Include English and Turkish explanations.`,
         config: {
           responseMimeType: 'application/json',
@@ -577,8 +622,8 @@ Mix Part 1 (contextual fill-in-the-blank) and Part 2 (contextual synonym in a se
             required: ['id', 'part', 'cefr', 'title', 'topic', 'paragraphs', 'questions'],
           },
         },
-      }));
-      res.json({ skill: 'reading', items: [JSON.parse((response.text ?? '{}').trim())] });
+      });
+      res.json({ skill: 'reading', items: [parseModelJson<Record<string, unknown>>(response.text, '{}')] });
       return;
     }
 
@@ -594,8 +639,7 @@ app.post('/api/analytics/insights', async (req, res) => {
     const { skillScores, weakSpots, targetScore, recentMistakes } = req.body ?? {};
     const ai = getAiClient();
 
-    const response = await withRetry(() => ai.models.generateContent({
-      model: 'gemini-4-hydrogen',
+    const response = await generateWithFastFallback(ai, {
       contents: `Analyze this iTEP Essential candidate's performance profile and produce a focused, error-minimizing personalized study plan.
 Target score: ${targetScore} (0.0-6.0 scale)
 Skill scores: ${JSON.stringify(skillScores)}
@@ -638,14 +682,40 @@ Output concise English coaching in summary, rootCauses, and dailyPlan, and provi
           required: ['summary', 'rootCauses', 'dailyPlan', 'turkishInsight'],
         },
       },
-    }));
+    });
 
-    const parsed = JSON.parse((response.text ?? '{}').trim());
+    const parsed = parseModelJson<Record<string, unknown>>(response.text, '{}');
     parsed.generatedAt = new Date().toISOString();
     res.json(parsed);
   } catch (err) {
     handleGeminiError(res, err);
   }
+});
+
+// Ensure unknown /api/* routes and Express body-parser/runtime errors never emit HTML
+app.all('/api/*', (req, res) => {
+  res.status(404).json({ error: `API route not found: ${req.method} ${req.originalUrl}` });
+});
+
+app.use((err: unknown, req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (!req.path.startsWith('/api')) {
+    next(err);
+    return;
+  }
+  const anyErr = err as { status?: number; type?: string; message?: string };
+  if (anyErr?.type === 'entity.too.large' || anyErr?.status === 413) {
+    res.status(413).json({
+      error: 'Uploaded audio/payload is too large. Please keep voice recordings under 25 MB.',
+    });
+    return;
+  }
+  if (err instanceof SyntaxError) {
+    res.status(400).json({ error: 'Invalid JSON request payload.' });
+    return;
+  }
+  res.status(anyErr?.status || 500).json({
+    error: anyErr?.message || 'Unexpected server error while processing API request.',
+  });
 });
 
 async function startServer() {

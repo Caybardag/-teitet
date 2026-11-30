@@ -40,7 +40,7 @@ export function WorkspaceToolbar({
               id="target-score-select"
               value={targetScore}
               onChange={(e) => onChangeTargetScore(Number(e.target.value))}
-              className="bg-white border border-slate-300 rounded-md px-2.5 py-1 text-xs font-medium text-slate-900 font-mono-tabular focus:outline-2 focus:outline-blue-700"
+              className="bg-white border border-slate-300 rounded-md px-2.5 py-1.5 text-xs font-medium text-slate-900 font-mono-tabular max-w-full focus:outline-2 focus:outline-blue-700"
             >
               {TARGET_PRESETS.map((preset) => (
                 <option key={preset.value} value={preset.value}>
@@ -53,7 +53,7 @@ export function WorkspaceToolbar({
             </span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <button
               type="button"
               onClick={onOpenFormatGuide}

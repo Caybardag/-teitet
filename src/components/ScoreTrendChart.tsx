@@ -50,10 +50,20 @@ export function ScoreTrendChart({ points, targetScore }: ScoreTrendChartProps) {
   const targetY = yForScore(targetScore);
 
   return (
-    <div className="w-full overflow-x-auto">
+    <div className="w-full space-y-2">
+      <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1 text-[11px] text-slate-500">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-3 h-0.5 bg-blue-700 rounded-full" aria-hidden="true" />
+          <span>Estimated Score</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-emerald-700 font-medium font-mono-tabular">
+          <span className="w-3 border-t-2 border-dashed border-emerald-600" aria-hidden="true" />
+          <span>Target {targetScore.toFixed(1)}</span>
+        </span>
+      </div>
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        className="w-full h-auto min-w-[340px]"
+        className="w-full h-auto block"
         role="img"
         aria-label="iTEP score progression chart"
       >
@@ -91,14 +101,6 @@ export function ScoreTrendChart({ points, targetScore }: ScoreTrendChartProps) {
           strokeWidth="1.5"
           strokeDasharray="4 4"
         />
-        <text
-          x={width - padRight}
-          y={targetY - 5}
-          textAnchor="end"
-          className="fill-emerald-700 text-[10px] font-medium font-mono-tabular"
-        >
-          Target {targetScore.toFixed(1)}
-        </text>
 
         {areaPath && (
           <path d={areaPath} fill="rgba(29, 78, 216, 0.08)" />

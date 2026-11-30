@@ -9,6 +9,7 @@ import {
 } from '../data/itepBank';
 import type { MockExamResult, SkillKey } from '../types/itep';
 import { playBase64Wav, speakViaWebSpeech } from '../utils/audioPlayer';
+import { postJson } from '../utils/apiClient';
 import {
   calculateOverallItepScore,
   estimatePracticeScoreFromAccuracy,
@@ -146,13 +147,12 @@ export function MockExamSimulator({
     setPlayingTrackId(trackId);
 
     try {
-      const res = await fetch('/api/tts/listening', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dialogue: track.dialogue }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.audioBase64) throw new Error('TTS fallback');
+      const data = await postJson<{ audioBase64?: string }>(
+        '/api/tts/listening',
+        { dialogue: track.dialogue },
+        { fallbackError: 'TTS fallback' }
+      );
+      if (!data.audioBase64) throw new Error('TTS fallback');
       const audio = playBase64Wav(data.audioBase64);
       audioRef.current = audio;
       audio.onended = () => setPlayingTrackId(null);

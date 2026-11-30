@@ -27,6 +27,7 @@ import type {
   WritingEvaluationResult,
 } from '../types/itep';
 import { playBase64Wav, speakViaWebSpeech } from '../utils/audioPlayer';
+import { postJson } from '../utils/apiClient';
 import { countWords, estimatePracticeScoreFromAccuracy } from '../utils/itepScoring';
 import { orderPracticeQueue } from '../utils/questionRotation';
 
@@ -268,24 +269,23 @@ export function PracticeHub({
     const diff: CEFRDifficulty = cefrFilter === 'ALL' ? targetCefr : cefrFilter;
 
     try {
-      const res = await fetch('/api/drill/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ skill, difficulty: diff }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Failed to generate AI questions.');
-      }
+      const data = await postJson<{
+        items?: unknown[];
+      }>(
+        '/api/drill/generate',
+        { skill, difficulty: diff },
+        { fallbackError: 'Failed to generate AI questions.' }
+      );
 
-      if (skill === 'grammar' && Array.isArray(data.items) && data.items.length > 0) {
-        setGrammarBank((prev) => [...data.items, ...prev]);
+      const items = Array.isArray(data.items) ? data.items : [];
+      if (skill === 'grammar' && items.length > 0) {
+        setGrammarBank((prev) => [...(items as GrammarQuestion[]), ...prev]);
         setGIndex(0);
-      } else if (skill === 'vocabulary' && Array.isArray(data.items) && data.items.length > 0) {
-        setVocabBank((prev) => [...data.items, ...prev]);
+      } else if (skill === 'vocabulary' && items.length > 0) {
+        setVocabBank((prev) => [...(items as VocabularyQuestion[]), ...prev]);
         setVIndex(0);
-      } else if (skill === 'reading' && Array.isArray(data.items) && data.items.length > 0) {
-        setReadingBank((prev) => [...data.items, ...prev]);
+      } else if (skill === 'reading' && items.length > 0) {
+        setReadingBank((prev) => [...(items as ReadingPassage[]), ...prev]);
         setRIndex(0);
       }
     } catch (err) {
@@ -310,14 +310,13 @@ export function PracticeHub({
     setPlayCounts((prev) => ({ ...prev, [track.id]: playedCount + 1 }));
 
     try {
-      const res = await fetch('/api/tts/listening', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ dialogue: track.dialogue }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.audioBase64) {
-        throw new Error(data.error || 'TTS unavailable');
+      const data = await postJson<{ audioBase64?: string }>(
+        '/api/tts/listening',
+        { dialogue: track.dialogue },
+        { fallbackError: 'TTS unavailable' }
+      );
+      if (!data.audioBase64) {
+        throw new Error('TTS unavailable');
       }
       const audio = playBase64Wav(data.audioBase64);
       activeAudioRef.current = audio;
@@ -350,22 +349,20 @@ export function PracticeHub({
     setWritingTimerActive(false);
 
     try {
-      const res = await fetch('/api/writing/evaluate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const data = await postJson<
+        Omit<WritingEvaluationResult, 'id' | 'timestamp' | 'promptId' | 'promptTitle' | 'part' | 'essay'>
+      >(
+        '/api/writing/evaluate',
+        {
           essay: essayText,
           promptText: currentWriting.prompt,
           part: currentWriting.part,
           minWords: currentWriting.minWords,
           maxWords: currentWriting.maxWords,
           targetScore,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'Writing evaluation failed.');
-      }
+        },
+        { fallbackError: 'Writing evaluation failed.' }
+      );
 
       const fullResult: WritingEvaluationResult = {
         id: `wr-${Date.now()}`,
@@ -514,7 +511,7 @@ export function PracticeHub({
                     setLIndex(0);
                     setRIndex(0);
                   }}
-                  className={`px-3 py-1 text-xs font-medium rounded-md border transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
+                  className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors whitespace-normal sm:whitespace-nowrap text-left leading-snug cursor-pointer ${
                     selected
                       ? 'bg-blue-700 text-white border-blue-700'
                       : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
@@ -561,7 +558,7 @@ export function PracticeHub({
 
       {/* GRAMMAR MODULE */}
       {skill === 'grammar' && currentGrammar && (
-        <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
               <span className="font-semibold text-slate-900">
@@ -700,7 +697,7 @@ export function PracticeHub({
 
       {/* VOCABULARY MODULE */}
       {skill === 'vocabulary' && currentVocab && (
-        <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div className="flex items-center gap-2 text-xs text-slate-500">
               <span className="font-semibold text-slate-900">
@@ -820,7 +817,7 @@ export function PracticeHub({
 
       {/* LISTENING MODULE */}
       {skill === 'listening' && currentTrack && (
-        <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div>
               <h2 className="font-display text-base font-semibold text-slate-900">
@@ -1020,7 +1017,7 @@ export function PracticeHub({
 
       {/* READING MODULE */}
       {skill === 'reading' && currentPassage && (
-        <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6">
+        <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-8 space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
             <div className="flex items-center gap-2 text-xs text-slate-500">
               <span className="font-semibold text-slate-900">
@@ -1148,17 +1145,17 @@ export function PracticeHub({
       {/* WRITING MODULE */}
       {skill === 'writing' && (
         <div className="space-y-6">
-          <div className="bg-white border border-slate-200 rounded-xl p-6 sm:p-8 space-y-6">
+          <div className="bg-white border border-slate-200 rounded-xl p-4 sm:p-8 space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
-              <div className="flex flex-wrap items-center gap-2">
-                <label htmlFor="writing-prompt-select" className="text-xs font-medium text-slate-600">
+              <div className="flex flex-wrap items-center gap-2 w-full min-w-0 sm:w-auto">
+                <label htmlFor="writing-prompt-select" className="text-xs font-medium text-slate-600 shrink-0">
                   Prompt:
                 </label>
                 <select
                   id="writing-prompt-select"
                   value={wIndex % orderedWriting.length}
                   onChange={(e) => handleSelectWritingPrompt(Number(e.target.value))}
-                  className="bg-white border border-slate-300 rounded-md px-3 py-1.5 text-xs font-medium text-slate-800 max-w-full sm:max-w-md"
+                  className="bg-white border border-slate-300 rounded-md px-3 py-1.5 text-xs font-medium text-slate-800 w-full min-w-0 sm:w-auto sm:max-w-md"
                 >
                   {orderedWriting.map((wp, idx) => {
                     const isSeen = (seenIds?.writing ?? []).includes(wp.id);
@@ -1172,7 +1169,7 @@ export function PracticeHub({
                 <button
                   type="button"
                   onClick={() => handleSelectWritingPrompt((wIndex + 1) % orderedWriting.length)}
-                  className="px-3 py-1.5 rounded-md text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer"
+                  className="px-3 py-1.5 rounded-md text-xs font-medium border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 cursor-pointer shrink-0"
                 >
                   Next Prompt
                 </button>

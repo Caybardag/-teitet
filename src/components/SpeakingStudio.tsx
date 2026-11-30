@@ -15,6 +15,7 @@ import {
 import { SPEAKING_PROMPTS } from '../data/itepBank';
 import type { SpeakingAnalysisResult } from '../types/itep';
 import { blobToBase64, playBase64Wav, speakViaWebSpeech } from '../utils/audioPlayer';
+import { postJson } from '../utils/apiClient';
 import { orderPracticeQueue } from '../utils/questionRotation';
 
 interface SpeakingStudioProps {
@@ -153,27 +154,30 @@ export function SpeakingStudio({
       let mimeType: string | undefined;
       if (targetBlob && targetBlob.size > 0) {
         audioBase64 = await blobToBase64(targetBlob);
-        const rawType = targetBlob.type || 'audio/webm';
-        mimeType = rawType.startsWith('video/') ? 'audio/webm' : rawType;
+        const rawType = (targetBlob.type || 'audio/webm').split(';')[0].trim();
+        mimeType = rawType.startsWith('video/')
+          ? rawType.replace(/^video\//, 'audio/')
+          : rawType.startsWith('audio/')
+            ? rawType
+            : 'audio/webm';
       }
 
       const promptSnapshot = currentPromptRef.current;
-      const res = await fetch('/api/speaking/analyze', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
+      const data = await postJson<Omit<SpeakingAnalysisResult, 'id' | 'timestamp' | 'promptId' | 'promptTitle' | 'part'>>(
+        '/api/speaking/analyze',
+        {
           audioBase64,
           mimeType,
           transcriptOverride: manualText || undefined,
           promptText: promptSnapshot.prompt,
           part: promptSnapshot.part,
           targetScore,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || 'AI speaking evaluation failed.');
-      }
+        },
+        {
+          timeoutMs: 55_000,
+          fallbackError: 'AI speaking evaluation failed.',
+        }
+      );
 
       const report: SpeakingAnalysisResult = {
         id: `sp-${Date.now()}`,
@@ -263,9 +267,16 @@ export function SpeakingStudio({
         : MediaRecorder.isTypeSupported('audio/mp4')
           ? 'audio/mp4'
           : '';
-      const recorder = preferredMime
-        ? new MediaRecorder(stream, { mimeType: preferredMime })
-        : new MediaRecorder(stream);
+      let recorder: MediaRecorder;
+      try {
+        recorder = preferredMime
+          ? new MediaRecorder(stream, { mimeType: preferredMime, audioBitsPerSecond: 32000 })
+          : new MediaRecorder(stream, { audioBitsPerSecond: 32000 });
+      } catch {
+        recorder = preferredMime
+          ? new MediaRecorder(stream, { mimeType: preferredMime })
+          : new MediaRecorder(stream);
+      }
 
       mediaRecorderRef.current = recorder;
       chunksRef.current = [];
@@ -321,17 +332,12 @@ export function SpeakingStudio({
     }
     setPlayingModel(true);
     try {
-      const res = await fetch('/api/tts/listening', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text,
-          voice: 'Kore',
-          style: 'Clear, natural B2 distinction English pronunciation model',
-        }),
+      const data = await postJson<{ audioBase64?: string }>('/api/tts/listening', {
+        text,
+        voice: 'Kore',
+        style: 'Clear, natural B2 distinction English pronunciation model',
       });
-      const data = await res.json();
-      if (!res.ok || !data.audioBase64) throw new Error('TTS fallback');
+      if (!data.audioBase64) throw new Error('TTS fallback');
       const audio = playBase64Wav(data.audioBase64);
       modelAudioRef.current = audio;
       audio.onended = () => setPlayingModel(false);
@@ -349,7 +355,7 @@ export function SpeakingStudio({
       {/* Recorder & Prompt Workspace */}
       <section className="bg-white border border-slate-200 rounded-xl p-5 sm:p-8 space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 w-full min-w-0 sm:w-auto">
             {(['ALL', 1, 2] as const).map((p) => (
               <button
                 key={String(p)}
@@ -372,7 +378,7 @@ export function SpeakingStudio({
               aria-label="Select speaking prompt"
               value={promptIdx % orderedPrompts.length}
               onChange={(e) => handleSelectPrompt(Number(e.target.value))}
-              className="bg-white border border-slate-300 rounded-md px-3 py-1.5 text-xs font-medium text-slate-800 max-w-[260px] sm:max-w-xs"
+              className="bg-white border border-slate-300 rounded-md px-3 py-1.5 text-xs font-medium text-slate-800 w-full min-w-0 sm:w-auto sm:max-w-xs"
             >
               {orderedPrompts.map((sp, idx) => {
                 const isSeen = (seenIds ?? []).includes(sp.id);

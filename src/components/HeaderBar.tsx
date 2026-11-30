@@ -17,7 +17,7 @@ const NAV_ITEMS: Array<{ id: NavTab; label: string }> = [
 export function HeaderBar({ activeTab, onSelectTab, onStartMock }: HeaderBarProps) {
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-sm border-b border-slate-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-8 h-16 flex items-center justify-between gap-3 sm:gap-8">
         {/* Zone 1: Single text element wordmark */}
         <button
           type="button"
@@ -64,7 +64,7 @@ export function HeaderBar({ activeTab, onSelectTab, onStartMock }: HeaderBarProp
       {/* Compact mobile navigation row */}
       <nav
         aria-label="Mobile navigation"
-        className="md:hidden border-t border-slate-100 px-4 py-2 flex items-center gap-4 overflow-x-auto"
+        className="md:hidden border-t border-slate-100 px-4 flex items-center gap-4 overflow-x-auto"
       >
         {NAV_ITEMS.map((item) => {
           const active = activeTab === item.id;
@@ -74,7 +74,7 @@ export function HeaderBar({ activeTab, onSelectTab, onStartMock }: HeaderBarProp
               type="button"
               onClick={() => onSelectTab(item.id)}
               aria-current={active ? 'page' : undefined}
-              className={`py-1 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
+              className={`py-2.5 text-xs font-medium whitespace-nowrap shrink-0 border-b-2 transition-colors cursor-pointer ${
                 active
                   ? 'text-blue-700 border-blue-700'
                   : 'text-slate-600 border-transparent'

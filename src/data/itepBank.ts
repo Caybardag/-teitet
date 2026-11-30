@@ -137,13 +137,13 @@ export const GRAMMAR_QUESTIONS: GrammarQuestion[] = [
     cefr: 'A2',
     topic: 'Modals of Necessity',
     prompt:
-      'Applicants who have already submitted their transcripts online _____ bring paper copies to the interview.',
+      'Applicants who have already submitted their transcripts online _____ bring paper copies to the interview, though they are welcome to keep one for reference.',
     options: ['must not', 'do not have to', 'are unable to', 'had better not'],
     correctIndex: 1,
     explanation:
-      '"Do not have to" expresses lack of necessity ("not required"). "Must not" and "had better not" express prohibition or warning against doing it.',
+      '"Do not have to" expresses lack of necessity ("not required"), matching the fact that keeping a reference copy is still permitted. "Must not" and "had better not" express prohibition or warning against doing it.',
     turkishExplanation:
-      'Zorunluluk olmadığını (gerek kalmadığını) anlatmak için "do not have to" kullanılır. "Must not" ve "had better not" ise yasak/uyarı bildirir.',
+      'Zorunluluk olmadığını (gerek kalmadığını) anlatmak için "do not have to" kullanılır; cümle sonundaki izin ifadesi "must not" (yasak) ve "had better not" (yapmasan iyi olur) seçeneklerini eler.',
   },
   {
     id: 'g-p1-10',
@@ -179,13 +179,13 @@ export const GRAMMAR_QUESTIONS: GrammarQuestion[] = [
     cefr: 'B1',
     topic: 'Reported Speech',
     prompt:
-      'The department chair informed the faculty that the curriculum review _____ postponed until October.',
+      'The department chair informed the faculty in November that the curriculum review _____ postponed before the October budget freeze.',
     options: ['has been', 'had been', 'will be', 'is being'],
     correctIndex: 1,
     explanation:
-      'When the reporting verb is past ("informed"), present/past perfect shifts back to past perfect ("had been").',
+      'Because the postponement occurred prior to an earlier past event ("before the October budget freeze") within a past report ("informed ... in November"), only past perfect ("had been") is valid.',
     turkishExplanation:
-      'Aktarım fiili geçmiş zamanda ("informed") olduğunda zaman uyumu gereği Past Perfect ("had been") tercih edilir.',
+      'Geçmişteki bir bildirimde ("informed in November") daha da önceki bir geçmiş zamana ("before the October budget freeze") atıf yapıldığı için yalnızca Past Perfect ("had been") doğrudur.',
   },
   {
     id: 'g-p1-13',

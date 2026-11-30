@@ -4,6 +4,7 @@ import {
   analyzeWeakSpots,
   calculateOverallItepScore,
   computeScoreTrend,
+  getAssessedSkillScores,
   getCEFRFromScore,
   SKILL_LABELS,
 } from '../utils/itepScoring';
@@ -29,26 +30,38 @@ export function OverviewDashboard({
   onNavigateTab,
   onOpenPracticeSkill,
 }: OverviewDashboardProps) {
-  const overallPlus = calculateOverallItepScore(state.skillScores, 'plus');
-  const overallCore = calculateOverallItepScore(state.skillScores, 'core');
+  const assessedScores = getAssessedSkillScores(state);
+  const hasAnyScore = Object.keys(assessedScores).length > 0;
+  const overallPlus = calculateOverallItepScore(assessedScores, 'plus');
+  const overallCore = calculateOverallItepScore(assessedScores, 'core');
+  const hasCoreScore = (['grammar', 'vocabulary', 'listening', 'reading'] as SkillKey[]).some(
+    (sk) => typeof assessedScores[sk] === 'number'
+  );
   const cefrInfo = getCEFRFromScore(overallPlus);
   const gap = Math.max(0, Math.round((state.targetScore - overallPlus) * 10) / 10);
 
-  const weakSpots = analyzeWeakSpots(state.attempts, state.skillScores, state.targetScore);
+  const weakSpots = analyzeWeakSpots(state.attempts, assessedScores, state.targetScore);
   const topWeakSpots = weakSpots.slice(0, 3);
-  const weakestSkill = ALL_SKILLS.reduce((minSkill, s) =>
-    state.skillScores[s] < state.skillScores[minSkill] ? s : minSkill
-  , ALL_SKILLS[0]);
+  const assessedSkillKeys = ALL_SKILLS.filter((s) => typeof assessedScores[s] === 'number');
+  const focusSkill =
+    assessedSkillKeys.length > 0
+      ? assessedSkillKeys.reduce((minSkill, s) =>
+          (assessedScores[s] ?? 0) < (assessedScores[minSkill] ?? 0) ? s : minSkill
+        , assessedSkillKeys[0])
+      : 'grammar';
 
   const trendPoints = computeScoreTrend(state.mockHistory, state.attempts);
   const totalSessions =
-    state.attempts.length + state.speakingHistory.length + state.writingHistory.length;
+    state.attempts.length +
+    state.speakingHistory.length +
+    state.writingHistory.length +
+    state.mockHistory.length;
 
-  const handleOpenWeakest = () => {
-    if (weakestSkill === 'speaking') {
+  const handleOpenFocus = () => {
+    if (focusSkill === 'speaking') {
       onNavigateTab('speaking');
     } else {
-      onOpenPracticeSkill(weakestSkill);
+      onOpenPracticeSkill(focusSkill);
     }
   };
 
@@ -68,40 +81,55 @@ export function OverviewDashboard({
 
             <div className="flex flex-wrap items-baseline gap-4">
               <span className="font-mono-tabular text-4xl sm:text-5xl font-bold tracking-tight text-slate-900">
-                {overallPlus.toFixed(1)}
+                {hasAnyScore ? overallPlus.toFixed(1) : '—'}
               </span>
               <span className="text-lg text-slate-400 font-mono-tabular">/ 6.0</span>
               <div className="text-sm font-semibold text-blue-800 bg-blue-50 border border-blue-200 rounded-md px-3 py-1">
-                {cefrInfo.label}
+                {hasAnyScore ? cefrInfo.label : 'No Data Yet'}
               </div>
             </div>
 
-            <p className="text-sm text-slate-600 max-w-2xl leading-relaxed">
-              {cefrInfo.description} Core practice average (Grammar, Vocabulary, Listening, Reading) is{' '}
-              <span className="font-mono-tabular font-semibold text-slate-900">
-                {overallCore.toFixed(1)}
-              </span>
-              .{' '}
-              {gap > 0 ? (
-                <>
-                  You are <span className="font-mono-tabular font-semibold text-slate-900">{gap.toFixed(1)}</span>{' '}
-                  points below your {state.targetScore.toFixed(1)} target.
-                </>
-              ) : (
-                <span className="text-emerald-700 font-medium">
-                  You have reached your {state.targetScore.toFixed(1)} target benchmark.
-                </span>
-              )}
-            </p>
+            {hasAnyScore ? (
+              <p className="text-sm text-slate-600 max-w-2xl leading-relaxed">
+                {cefrInfo.description}{' '}
+                {hasCoreScore && (
+                  <>
+                    Core practice average (Grammar, Vocabulary, Listening, Reading) is{' '}
+                    <span className="font-mono-tabular font-semibold text-slate-900">
+                      {overallCore.toFixed(1)}
+                    </span>
+                    .{' '}
+                  </>
+                )}
+                {gap > 0 ? (
+                  <>
+                    You are{' '}
+                    <span className="font-mono-tabular font-semibold text-slate-900">
+                      {gap.toFixed(1)}
+                    </span>{' '}
+                    points below your {state.targetScore.toFixed(1)} target.
+                  </>
+                ) : (
+                  <span className="text-emerald-700 font-medium">
+                    You have reached your {state.targetScore.toFixed(1)} target benchmark.
+                  </span>
+                )}
+              </p>
+            ) : (
+              <p className="text-sm text-slate-600 max-w-2xl leading-relaxed">
+                Complete your first practice drill, Speaking AI session, or mock exam to record your real baseline score against your {state.targetScore.toFixed(1)} target.
+              </p>
+            )}
 
             <p className="text-xs text-slate-500 max-w-2xl">
-              Practice estimates only — calculated as an equal-weighted average of your 0.0–6.0 skill estimates (1 decimal place). Not an official iTEP exam score.
+              Practice estimates only — calculated strictly from your completed sessions as an equal-weighted average of assessed 0.0–6.0 skill estimates (1 decimal place). Not an official iTEP exam score.
             </p>
 
             {state.turkishSupport && (
               <p className="text-xs text-blue-900 bg-blue-50/70 border border-blue-100 rounded-lg px-3.5 py-2.5">
-                TR Destek: Bu puan resmi iTEP sonucu değil, tüm beceri tahminlerinin eşit ağırlıklı ortalamasından oluşan Tahmini Pratik Puanıdır ({overallPlus.toFixed(1)}).
-                En hızlı gelişim için öncelikle {SKILL_LABELS[weakestSkill]} bölümüne odaklanmanız önerilir.
+                {hasAnyScore
+                  ? `TR Destek: Bu puan yalnızca sizin çözdüğünüz oturumlardan hesaplanan Tahmini Pratik Puanıdır (${overallPlus.toFixed(1)}). En hızlı gelişim için öncelikle ${SKILL_LABELS[focusSkill]} bölümüne odaklanmanız önerilir.`
+                  : 'TR Destek: Henüz kayıtlı oturumunuz yok. İlk pratik sorusu, konuşma analizi veya deneme sınavını tamamladığınızda gerçek performans puanınız burada görünecektir.'}
               </p>
             )}
           </div>
@@ -109,10 +137,14 @@ export function OverviewDashboard({
           <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col gap-3 lg:items-end">
             <button
               type="button"
-              onClick={handleOpenWeakest}
+              onClick={handleOpenFocus}
               className="inline-flex items-center justify-center gap-2 px-5 py-3 text-sm font-semibold text-white bg-blue-700 rounded-lg hover:bg-blue-800 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              <span>Practice Weakest Skill: {SKILL_LABELS[weakestSkill]}</span>
+              <span>
+                {hasAnyScore
+                  ? `Practice Weakest Skill: ${SKILL_LABELS[focusSkill]}`
+                  : 'Start Practice: Grammar'}
+              </span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </button>
             <button
@@ -148,9 +180,11 @@ export function OverviewDashboard({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {ALL_SKILLS.map((skill) => {
-            const score = state.skillScores[skill];
-            const onTarget = score >= state.targetScore;
-            const pct = Math.min(100, Math.round((score / 6) * 100));
+            const assessedScore = assessedScores[skill];
+            const isAssessed = typeof assessedScore === 'number';
+            const score = isAssessed ? assessedScore : 0;
+            const onTarget = isAssessed && score >= state.targetScore;
+            const pct = isAssessed ? Math.min(100, Math.round((score / 6) * 100)) : 0;
             const targetPct = Math.min(100, Math.round((state.targetScore / 6) * 100));
             const cefr = getCEFRFromScore(score);
 
@@ -165,11 +199,13 @@ export function OverviewDashboard({
                       <h3 className="font-display text-sm font-semibold text-slate-900">
                         {SKILL_LABELS[skill]}
                       </h3>
-                      <p className="text-xs text-slate-500 mt-0.5">{cefr.code} · {cefr.label}</p>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        {isAssessed ? `${cefr.code} · ${cefr.label}` : 'Not yet assessed'}
+                      </p>
                     </div>
                     <div className="text-right">
                       <span className="font-mono-tabular text-xl font-bold text-slate-900">
-                        {score.toFixed(1)}
+                        {isAssessed ? score.toFixed(1) : '—'}
                       </span>
                       <span className="text-xs text-slate-400 font-mono-tabular"> / 6.0</span>
                     </div>
@@ -192,23 +228,27 @@ export function OverviewDashboard({
                 </div>
 
                 <div className="flex items-center justify-between pt-2 border-t border-slate-100">
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-xs font-medium ${
-                      onTarget ? 'text-emerald-700' : 'text-amber-700'
-                    }`}
-                  >
-                    {onTarget ? (
-                      <>
-                        <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>On target</span>
-                      </>
-                    ) : (
-                      <>
-                        <Target className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Gap -{(state.targetScore - score).toFixed(1)}</span>
-                      </>
-                    )}
-                  </span>
+                  {!isAssessed ? (
+                    <span className="text-xs text-slate-500">No sessions yet</span>
+                  ) : (
+                    <span
+                      className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                        onTarget ? 'text-emerald-700' : 'text-amber-700'
+                      }`}
+                    >
+                      {onTarget ? (
+                        <>
+                          <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>On target</span>
+                        </>
+                      ) : (
+                        <>
+                          <Target className="w-3.5 h-3.5" aria-hidden="true" />
+                          <span>Gap -{(state.targetScore - score).toFixed(1)}</span>
+                        </>
+                      )}
+                    </span>
+                  )}
 
                   <button
                     type="button"
@@ -219,7 +259,7 @@ export function OverviewDashboard({
                     }
                     className="text-xs font-semibold text-blue-700 hover:text-blue-900 cursor-pointer whitespace-nowrap shrink-0"
                   >
-                    Drill {SKILL_LABELS[skill]}
+                    {isAssessed ? `Drill ${SKILL_LABELS[skill]}` : `Start ${SKILL_LABELS[skill]}`}
                   </button>
                 </div>
               </div>
@@ -257,44 +297,54 @@ export function OverviewDashboard({
             </p>
           </div>
 
-          <div className="divide-y divide-slate-100">
-            {topWeakSpots.map((spot) => (
-              <div key={`${spot.skill}-${spot.topic}`} className="py-3.5 first:pt-0 last:pb-0 flex items-start justify-between gap-3">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2 text-xs">
-                    <span className="font-semibold text-slate-900">{SKILL_LABELS[spot.skill]}</span>
-                    <span aria-hidden="true" className="text-slate-300">·</span>
-                    <span className="text-slate-600">{spot.topic}</span>
+          {topWeakSpots.length === 0 ? (
+            <div className="h-44 flex items-center justify-center text-center border border-dashed border-slate-200 rounded-lg bg-slate-50/50 px-4 text-xs text-slate-500">
+              {hasAnyScore
+                ? 'All assessed areas currently meet your target benchmark with zero logged errors.'
+                : 'No weak spots logged yet. Complete practice items or a mock exam to see your real error analysis.'}
+            </div>
+          ) : (
+            <div className="divide-y divide-slate-100">
+              {topWeakSpots.map((spot) => (
+                <div key={`${spot.skill}-${spot.topic}`} className="py-3.5 first:pt-0 last:pb-0 flex items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2 text-xs">
+                      <span className="font-semibold text-slate-900">{SKILL_LABELS[spot.skill]}</span>
+                      <span aria-hidden="true" className="text-slate-300">·</span>
+                      <span className="text-slate-600">{spot.topic}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-xs">
+                      <span
+                        className={`inline-flex items-center gap-1 font-medium ${
+                          spot.priority === 'high' ? 'text-rose-700' : 'text-amber-700'
+                        }`}
+                      >
+                        <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+                        <span>{spot.priority === 'high' ? 'High priority' : 'Medium focus'}</span>
+                      </span>
+                      <span aria-hidden="true" className="text-slate-300">·</span>
+                      <span className="font-mono-tabular text-slate-500">
+                        {spot.attemptsCount > 0
+                          ? `Error rate ${spot.errorRate}%`
+                          : `Gap -${spot.gapToTarget.toFixed(1)}`}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-2 text-xs">
-                    <span
-                      className={`inline-flex items-center gap-1 font-medium ${
-                        spot.priority === 'high' ? 'text-rose-700' : 'text-amber-700'
-                      }`}
-                    >
-                      <AlertTriangle className="w-3 h-3" aria-hidden="true" />
-                      <span>{spot.priority === 'high' ? 'High priority' : 'Medium focus'}</span>
-                    </span>
-                    <span aria-hidden="true" className="text-slate-300">·</span>
-                    <span className="font-mono-tabular text-slate-500">
-                      Error rate {spot.errorRate}%
-                    </span>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      spot.skill === 'speaking'
+                        ? onNavigateTab('speaking')
+                        : onOpenPracticeSkill(spot.skill)
+                    }
+                    className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-md hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+                  >
+                    Practice
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() =>
-                    spot.skill === 'speaking'
-                      ? onNavigateTab('speaking')
-                      : onOpenPracticeSkill(spot.skill)
-                  }
-                  className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-slate-50 border border-slate-200 rounded-md hover:bg-slate-100 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  Practice
-                </button>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </section>
     </div>

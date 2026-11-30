@@ -4,6 +4,7 @@ import type {
   MockExamResult,
   PracticeAttempt,
   SkillKey,
+  UserStudyState,
 } from '../types/itep';
 
 export const SKILL_LABELS: Record<SkillKey, string> = {
@@ -212,9 +213,35 @@ export interface WeakSpotItem {
   priority: 'high' | 'medium' | 'low';
 }
 
+export function hasSkillActivity(
+  state: Pick<UserStudyState, 'attempts' | 'mockHistory' | 'speakingHistory' | 'writingHistory'>,
+  skill: SkillKey
+): boolean {
+  if (state.attempts.some((a) => a.skill === skill)) return true;
+  if (state.mockHistory.some((m) => typeof m.sectionScores?.[skill] === 'number')) return true;
+  if (skill === 'speaking' && state.speakingHistory.length > 0) return true;
+  if (skill === 'writing' && state.writingHistory.length > 0) return true;
+  return false;
+}
+
+export function getAssessedSkillScores(
+  state: Pick<
+    UserStudyState,
+    'skillScores' | 'attempts' | 'mockHistory' | 'speakingHistory' | 'writingHistory'
+  >
+): Partial<Record<SkillKey, number>> {
+  const assessed: Partial<Record<SkillKey, number>> = {};
+  (Object.keys(state.skillScores) as SkillKey[]).forEach((sk) => {
+    if (hasSkillActivity(state, sk)) {
+      assessed[sk] = state.skillScores[sk];
+    }
+  });
+  return assessed;
+}
+
 export function analyzeWeakSpots(
   attempts: PracticeAttempt[],
-  skillScores: Record<SkillKey, number>,
+  skillScores: Partial<Record<SkillKey, number>>,
   targetScore: number
 ): WeakSpotItem[] {
   const topicBuckets = new Map<
@@ -260,18 +287,20 @@ export function analyzeWeakSpots(
     });
   }
 
-  // Also ensure skills below target with no topic attempts still appear
+  // Only include skills that actually have an assessed score (> 0 / present in skillScores)
+  // and remain below target, without inventing a synthetic error rate.
   (Object.keys(skillScores) as SkillKey[]).forEach((skill) => {
-    const hasTopic = results.some((r) => r.skill === skill);
     const score = skillScores[skill];
+    if (typeof score !== 'number' || !Number.isFinite(score) || score <= 0) return;
+    const hasTopic = results.some((r) => r.skill === skill);
     const gap = Math.max(0, Math.round((targetScore - score) * 10) / 10);
     if (!hasTopic && gap > 0) {
       results.push({
         skill,
-        topic: `${SKILL_LABELS[skill]} Fundamentals`,
+        topic: `${SKILL_LABELS[skill]} Overview`,
         currentScore: score,
         gapToTarget: gap,
-        errorRate: Math.round(Math.min(80, gap * 25)),
+        errorRate: 0,
         attemptsCount: 0,
         priority: gap >= 0.7 ? 'high' : gap >= 0.3 ? 'medium' : 'low',
       });

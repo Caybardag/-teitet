@@ -9,7 +9,9 @@ import {
   countWords,
   estimatePracticeScoreFromAccuracy,
   estimatePracticeWritingScoreFromWordCount,
+  getAssessedSkillScores,
   getCEFRFromScore,
+  hasSkillActivity,
   updateRollingSkillScore,
 } from './itepScoring';
 
@@ -179,4 +181,85 @@ test('verified 2026 structure separates Essential Grammar fill-in-the-blank from
   assert.ok(bank.WRITING_PROMPTS.length >= 10);
   assert.ok(bank.SPEAKING_PROMPTS.length >= 10);
 });
+
+test('INITIAL_STUDY_STATE contains zero sample/seed data and empty weak spots', async () => {
+  const bank = await import('../data/itepBank');
+  const init = bank.INITIAL_STUDY_STATE;
+
+  assert.equal(init.attempts.length, 0);
+  assert.equal(init.mockHistory.length, 0);
+  assert.equal(init.speakingHistory.length, 0);
+  assert.equal(init.writingHistory.length, 0);
+  assert.deepEqual(getAssessedSkillScores(init), {});
+  assert.equal(analyzeWeakSpots(init.attempts, getAssessedSkillScores(init), init.targetScore).length, 0);
+  assert.equal(computeScoreTrend(init.mockHistory, init.attempts).length, 0);
+  assert.equal(hasSkillActivity(init, 'grammar'), false);
+
+  const partial = {
+    ...init,
+    skillScores: { ...init.skillScores, grammar: 3.6 },
+    attempts: [
+      {
+        id: 'real-1',
+        timestamp: '2026-11-30T10:00:00Z',
+        skill: 'grammar' as const,
+        topic: 'Conditionals',
+        cefr: 'B1' as const,
+        correct: true,
+        score: 3.6,
+      },
+    ],
+  };
+  const assessed = getAssessedSkillScores(partial);
+  assert.deepEqual(assessed, { grammar: 3.6 });
+  assert.equal(calculateOverallItepScore(assessed, 'plus'), 3.6);
+});
+
+test('question banks avoid broken grammar distractors and balance A/B/C/D answer positions', async () => {
+  const bank = await import('../data/itepBank');
+
+  const forbidden = ['must not to', 'need not to', 'did reviewed', 'Having inspecting', 'Regardless for'];
+  for (const q of bank.GRAMMAR_QUESTIONS) {
+    for (const opt of q.options) {
+      for (const bad of forbidden) {
+        assert.equal(opt.includes(bad), false, `Forbidden broken option "${opt}" in ${q.id}`);
+      }
+    }
+  }
+
+  const checkBalanced = (label: string, indices: number[]) => {
+    const counts = [0, 0, 0, 0];
+    for (const idx of indices) counts[idx] = (counts[idx] ?? 0) + 1;
+    for (let i = 0; i < 4; i++) {
+      assert.ok(counts[i] > 0, `${label} missing correctIndex=${i}`);
+      assert.ok(
+        counts[i] / indices.length <= 0.45,
+        `${label} over-skewed at index ${i}: ${counts[i]}/${indices.length}`
+      );
+    }
+  };
+
+  checkBalanced(
+    'Essential Grammar',
+    bank.ESSENTIAL_GRAMMAR_QUESTIONS.map((q) => q.correctIndex)
+  );
+  checkBalanced(
+    'Vocabulary',
+    bank.VOCABULARY_QUESTIONS.map((q) => q.correctIndex)
+  );
+  checkBalanced(
+    'Listening',
+    bank.LISTENING_TRACKS.flatMap((t) => t.questions.map((q) => q.correctIndex))
+  );
+  checkBalanced(
+    'Reading',
+    bank.READING_PASSAGES.flatMap((p) => p.questions.map((q) => q.correctIndex))
+  );
+
+  const part2Targets = bank.VOCABULARY_QUESTIONS.filter((q) => q.part === 2 && q.targetWord).map(
+    (q) => q.targetWord!.toLowerCase()
+  );
+  assert.equal(new Set(part2Targets).size, part2Targets.length, 'Duplicate Vocabulary Part 2 targetWord found');
+});
+
 

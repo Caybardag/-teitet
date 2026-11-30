@@ -17,7 +17,7 @@ import type {
   UserStudyState,
   WritingEvaluationResult,
 } from './types/itep';
-import { updateRollingSkillScore } from './utils/itepScoring';
+import { hasSkillActivity, updateRollingSkillScore } from './utils/itepScoring';
 import { appendSeenIds } from './utils/questionRotation';
 import { loadStudyState, resetStudyState, saveStudyState } from './utils/storage';
 
@@ -50,18 +50,21 @@ export default function App() {
   };
 
   const handleRecordAttempt = (attempt: PracticeAttempt) => {
-    setState((prev) => ({
-      ...prev,
-      attempts: [...prev.attempts, attempt],
-      skillScores: {
-        ...prev.skillScores,
-        [attempt.skill]: updateRollingSkillScore(
-          prev.skillScores[attempt.skill],
-          attempt.score,
-          0.25
-        ),
-      },
-    }));
+    setState((prev) => {
+      const hasPrior = hasSkillActivity(prev, attempt.skill);
+      return {
+        ...prev,
+        attempts: [...prev.attempts, attempt],
+        skillScores: {
+          ...prev.skillScores,
+          [attempt.skill]: updateRollingSkillScore(
+            prev.skillScores[attempt.skill],
+            attempt.score,
+            hasPrior ? 0.25 : 1
+          ),
+        },
+      };
+    });
   };
 
   const handleMarkSeen = (updates: Partial<Record<SkillKey, string[]>>) => {
@@ -81,33 +84,47 @@ export default function App() {
   };
 
   const handleSaveSpeakingAnalysis = (result: SpeakingAnalysisResult) => {
-    setState((prev) => ({
-      ...prev,
-      speakingHistory: [result, ...prev.speakingHistory],
-      skillScores: {
-        ...prev.skillScores,
-        speaking: updateRollingSkillScore(prev.skillScores.speaking, result.itepScore, 0.45),
-      },
-      seenIds: {
-        ...(prev.seenIds ?? {}),
-        speaking: appendSeenIds(prev.seenIds?.speaking, [result.promptId]),
-      },
-    }));
+    setState((prev) => {
+      const hasPrior = hasSkillActivity(prev, 'speaking');
+      return {
+        ...prev,
+        speakingHistory: [result, ...prev.speakingHistory],
+        skillScores: {
+          ...prev.skillScores,
+          speaking: updateRollingSkillScore(
+            prev.skillScores.speaking,
+            result.itepScore,
+            hasPrior ? 0.45 : 1
+          ),
+        },
+        seenIds: {
+          ...(prev.seenIds ?? {}),
+          speaking: appendSeenIds(prev.seenIds?.speaking, [result.promptId]),
+        },
+      };
+    });
   };
 
   const handleSaveWritingEvaluation = (result: WritingEvaluationResult) => {
-    setState((prev) => ({
-      ...prev,
-      writingHistory: [result, ...prev.writingHistory],
-      skillScores: {
-        ...prev.skillScores,
-        writing: updateRollingSkillScore(prev.skillScores.writing, result.itepScore, 0.45),
-      },
-      seenIds: {
-        ...(prev.seenIds ?? {}),
-        writing: appendSeenIds(prev.seenIds?.writing, [result.promptId]),
-      },
-    }));
+    setState((prev) => {
+      const hasPrior = hasSkillActivity(prev, 'writing');
+      return {
+        ...prev,
+        writingHistory: [result, ...prev.writingHistory],
+        skillScores: {
+          ...prev.skillScores,
+          writing: updateRollingSkillScore(
+            prev.skillScores.writing,
+            result.itepScore,
+            hasPrior ? 0.45 : 1
+          ),
+        },
+        seenIds: {
+          ...(prev.seenIds ?? {}),
+          writing: appendSeenIds(prev.seenIds?.writing, [result.promptId]),
+        },
+      };
+    });
   };
 
   const handleCompleteMockExam = (result: MockExamResult) => {
@@ -116,7 +133,12 @@ export default function App() {
       (Object.keys(result.sectionScores) as SkillKey[]).forEach((sk) => {
         const val = result.sectionScores[sk];
         if (typeof val === 'number') {
-          updatedScores[sk] = updateRollingSkillScore(updatedScores[sk], val, 0.5);
+          const hasPrior = hasSkillActivity(prev, sk);
+          updatedScores[sk] = updateRollingSkillScore(
+            updatedScores[sk],
+            val,
+            hasPrior ? 0.5 : 1
+          );
         }
       });
       return {

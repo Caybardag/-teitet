@@ -138,12 +138,12 @@ export const GRAMMAR_QUESTIONS: GrammarQuestion[] = [
     topic: 'Modals of Necessity',
     prompt:
       'Applicants who have already submitted their transcripts online _____ bring paper copies to the interview.',
-    options: ['do not have to', 'must not to', 'need not to', 'ought not'],
-    correctIndex: 0,
+    options: ['must not', 'do not have to', 'are unable to', 'had better not'],
+    correctIndex: 1,
     explanation:
-      '"Do not have to" expresses lack of necessity ("not required"). "Must not" expresses prohibition, and "need not" cannot take "to".',
+      '"Do not have to" expresses lack of necessity ("not required"). "Must not" and "had better not" express prohibition or warning against doing it.',
     turkishExplanation:
-      'Zorunluluk olmadığını (gerek kalmadığını) anlatmak için "do not have to" kullanılır. "Must not" yasak bildirir.',
+      'Zorunluluk olmadığını (gerek kalmadığını) anlatmak için "do not have to" kullanılır. "Must not" ve "had better not" ise yasak/uyarı bildirir.',
   },
   {
     id: 'g-p1-10',
@@ -166,12 +166,12 @@ export const GRAMMAR_QUESTIONS: GrammarQuestion[] = [
     topic: 'Conditional Inversion',
     prompt:
       '_____ the delivery arrive ahead of schedule, please notify the warehouse supervisor immediately.',
-    options: ['Should', 'Would', 'Had', 'Were'],
-    correctIndex: 0,
+    options: ['Unless', 'Should', 'In case', 'Provided'],
+    correctIndex: 1,
     explanation:
-      'Inverted first conditional replaces "If the delivery should arrive..." with "Should the delivery arrive..." (base verb "arrive").',
+      'Inverted first conditional replaces "If the delivery should arrive..." with "Should the delivery arrive..." using the bare infinitive ("arrive"). "Unless", "In case", and "Provided" would require "arrives".',
     turkishExplanation:
-      'Type 1 koşul cümlesinde "If" atılıp devrik yapı kurulduğunda başa "Should" gelir ve fiil yalın halde ("arrive") kullanılır.',
+      'Type 1 koşul cümlesinde "If" atılıp devrik yapı kurulduğunda başa "Should" gelir ve fiil yalın halde ("arrive") kullanılır; diğer seçenekler üçüncü tekil şahısta "-s" ("arrives") ister.',
   },
   {
     id: 'g-p1-12',
@@ -194,7 +194,7 @@ export const GRAMMAR_QUESTIONS: GrammarQuestion[] = [
     topic: 'Participle Clauses',
     prompt:
       '_____ by two independent audits, the energy-efficiency claim earned certification within a month.',
-    options: ['Supporting', 'Supported', 'Having support', 'To support'],
+    options: ['Supporting', 'Supported', 'Having supported', 'To support'],
     correctIndex: 1,
     explanation:
       'A passive past-participle clause ("Supported by...") reduces "Because it was supported by..." modifying "the energy-efficiency claim".',
@@ -538,13 +538,13 @@ export const VOCABULARY_QUESTIONS: VocabularyQuestion[] = [
     cefr: 'B1',
     topic: 'Academic & Workplace Verbs',
     prompt:
-      'Because the delivery truck was delayed by heavy snow, the warehouse manager had to _____ the unloading schedule.',
-    options: ['modify', 'neglect', 'hesitate', 'abolish'],
-    correctIndex: 0,
+      'Because two loading docks were closed for paving, the warehouse manager had to _____ the morning delivery schedule rather than cancel shipments.',
+    options: ['endorse', 'modify', 'compile', 'inspect'],
+    correctIndex: 1,
     explanation:
       '"Modify" means to adjust or make partial changes to something such as a schedule or plan.',
     turkishExplanation:
-      '"Modify" bir planı veya programı duruma göre uyarlamak, değiştirmek anlamına gelir.',
+      '"Modify" bir planı veya programı duruma göre uyarlamak, kısmen değiştirmek anlamına gelir.',
   },
   {
     id: 'v-p1-2',
@@ -553,8 +553,8 @@ export const VOCABULARY_QUESTIONS: VocabularyQuestion[] = [
     topic: 'Precision Adjectives',
     prompt:
       'Although the preliminary findings were encouraging, the researchers remained _____ about drawing firm conclusions too early.',
-    options: ['cautious', 'reckless', 'obsolete', 'trivial'],
-    correctIndex: 0,
+    options: ['eager', 'convinced', 'cautious', 'enthusiastic'],
+    correctIndex: 2,
     explanation:
       '"Cautious" describes being careful to avoid mistakes or premature claims despite early positive signs.',
     turkishExplanation:
@@ -567,7 +567,7 @@ export const VOCABULARY_QUESTIONS: VocabularyQuestion[] = [
     topic: 'Cause & Resource Collocations',
     prompt:
       'Due to a _____ of certified technicians in the region, the solar installation took three weeks longer than expected.',
-    options: ['surplus', 'shortage', 'donation', 'refund'],
+    options: ['surplus', 'shortage', 'inventory', 'shipment'],
     correctIndex: 1,
     explanation:
       '"Shortage" means an insufficient supply of something, explaining why the project was delayed.',
@@ -580,9 +580,9 @@ export const VOCABULARY_QUESTIONS: VocabularyQuestion[] = [
     cefr: 'A2',
     topic: 'Everyday Academic Terms',
     prompt:
-      'Students who wish to _____ a library study room must submit an online reservation at least two hours ahead.',
-    options: ['reserve', 'cancel', 'borrow', 'repair'],
-    correctIndex: 0,
+      'Students who wish to _____ a library study room must submit an online request at least two hours ahead.',
+    options: ['occupy', 'renew', 'verify', 'reserve'],
+    correctIndex: 3,
     explanation: '"Reserve" means to book or set aside a room or seat in advance.',
     turkishExplanation:
       '"Reserve" bir odayı veya yeri önceden ayırtmak (rezerve etmek) anlamındadır.',
@@ -594,7 +594,7 @@ export const VOCABULARY_QUESTIONS: VocabularyQuestion[] = [
     topic: 'Workplace Procedures',
     prompt:
       'Before signing the lease agreement, tenants should _____ every utility clause carefully to avoid unexpected fees.',
-    options: ['inspect', 'postpone', 'imitate', 'conceal'],
+    options: ['inspect', 'endorse', 'compile', 'renew'],
     correctIndex: 0,
     explanation: '"Inspect" means to examine closely and carefully for accuracy or problems.',
     turkishExplanation:
@@ -607,10 +607,10 @@ export const VOCABULARY_QUESTIONS: VocabularyQuestion[] = [
     topic: 'Academic Discourse',
     prompt:
       'The museum’s new digital archive makes fragile historical maps _____ to scholars around the world.',
-    options: ['accessible', 'reluctant', 'fragile', 'ambiguous'],
-    correctIndex: 0,
+    options: ['familiar', 'comparable', 'accessible', 'beneficial'],
+    correctIndex: 2,
     explanation:
-      '"Accessible" means easy to reach, obtain, or use—matching the purpose of a digital archive.',
+      '"Accessible" means easy to reach, obtain, or use—matching the purpose of an online digital archive.',
     turkishExplanation:
       '"Accessible" erişilebilir, ulaşılabilir anlamına gelir.',
   },
@@ -625,12 +625,12 @@ export const VOCABULARY_QUESTIONS: VocabularyQuestion[] = [
     prompt:
       'In the sentence: "Converting the old train depot into a community center is financially feasible," the word "feasible" is closest in meaning to:',
     options: [
+      'legally required',
       'practical and achievable',
-      'legally prohibited',
-      'emotionally stressful',
-      'historically inaccurate',
+      'financially risky',
+      'historically proven',
     ],
-    correctIndex: 0,
+    correctIndex: 1,
     explanation:
       '"Feasible" means possible and practical to do easily or conveniently given available resources.',
     turkishExplanation:
@@ -644,8 +644,8 @@ export const VOCABULARY_QUESTIONS: VocabularyQuestion[] = [
     targetWord: 'gradually',
     prompt:
       'In the sentence: "Over the past decade, solar panel prices have gradually declined," the word "gradually" is closest in meaning to:',
-    options: ['suddenly', 'step by step', 'barely', 'temporarily'],
-    correctIndex: 1,
+    options: ['repeatedly', 'temporarily', 'step by step', 'approximately'],
+    correctIndex: 2,
     explanation: '"Gradually" means slowly over a period of time, or step by step.',
     turkishExplanation:
       '"Gradually" zaman içinde yavaş yavaş, kademeli olarak demektir.',
@@ -658,8 +658,8 @@ export const VOCABULARY_QUESTIONS: VocabularyQuestion[] = [
     targetWord: 'essential',
     prompt:
       'In the sentence: "Clear labeling is essential for preventing laboratory mix-ups," the word "essential" is closest in meaning to:',
-    options: ['optional', 'indispensable', 'expensive', 'confusing'],
-    correctIndex: 1,
+    options: ['beneficial', 'commonplace', 'recommended', 'indispensable'],
+    correctIndex: 3,
     explanation: '"Essential" means absolutely necessary or indispensable.',
     turkishExplanation:
       '"Essential" vazgeçilmez, kesinlikle gerekli (indispensable) anlamındadır.',
@@ -672,8 +672,8 @@ export const VOCABULARY_QUESTIONS: VocabularyQuestion[] = [
     targetWord: 'reluctant',
     prompt:
       'In the sentence: "Many small shops were reluctant to adopt cashless payments at first," the word "reluctant" is closest in meaning to:',
-    options: ['eager', 'unwilling', 'proud', 'qualified'],
-    correctIndex: 1,
+    options: ['unwilling', 'unaware', 'prepared', 'eager'],
+    correctIndex: 0,
     explanation: '"Reluctant" means hesitant or unwilling to do something.',
     turkishExplanation:
       '"Reluctant" isteksiz, tereddütlü (unwilling) anlamına gelir.',
@@ -1522,89 +1522,17 @@ export const INITIAL_STUDY_STATE: UserStudyState = {
   targetScore: 3.8,
   turkishSupport: false,
   skillScores: {
-    grammar: 3.1,
-    vocabulary: 3.4,
-    listening: 3.2,
-    reading: 3.5,
-    writing: 3.0,
-    speaking: 2.9,
+    grammar: 0,
+    vocabulary: 0,
+    listening: 0,
+    reading: 0,
+    writing: 0,
+    speaking: 0,
   },
-  attempts: [
-    {
-      id: 'seed-a1',
-      timestamp: '2026-11-24T09:15:00Z',
-      skill: 'grammar',
-      topic: 'Conditionals',
-      cefr: 'B1',
-      correct: false,
-      score: 2.7,
-    },
-    {
-      id: 'seed-a2',
-      timestamp: '2026-11-25T14:20:00Z',
-      skill: 'vocabulary',
-      topic: 'Contextual Synonyms',
-      cefr: 'B2',
-      correct: true,
-      score: 3.7,
-    },
-    {
-      id: 'seed-a3',
-      timestamp: '2026-11-26T18:10:00Z',
-      skill: 'reading',
-      topic: 'Education & Public Spaces',
-      cefr: 'B1',
-      correct: true,
-      score: 3.6,
-    },
-    {
-      id: 'seed-a4',
-      timestamp: '2026-11-27T11:30:00Z',
-      skill: 'listening',
-      topic: 'Academic Mini-Lecture',
-      cefr: 'B2',
-      correct: false,
-      score: 2.9,
-    },
-  ],
+  attempts: [],
   speakingHistory: [],
   writingHistory: [],
-  mockHistory: [
-    {
-      id: 'seed-m1',
-      timestamp: '2026-11-23T15:00:00Z',
-      mode: 'core',
-      overallScore: 3.0,
-      cefrLevel: 'B1 Intermediate',
-      durationSeconds: 1420,
-      sectionScores: {
-        grammar: 2.9,
-        vocabulary: 3.1,
-        listening: 3.0,
-        reading: 3.2,
-      },
-      correctCount: 15,
-      totalObjectiveCount: 24,
-    },
-    {
-      id: 'seed-m2',
-      timestamp: '2026-11-27T17:30:00Z',
-      mode: 'plus',
-      overallScore: 3.2,
-      cefrLevel: 'B1 Intermediate',
-      durationSeconds: 2680,
-      sectionScores: {
-        grammar: 3.1,
-        vocabulary: 3.4,
-        listening: 3.2,
-        reading: 3.5,
-        writing: 3.0,
-        speaking: 2.9,
-      },
-      correctCount: 17,
-      totalObjectiveCount: 24,
-    },
-  ],
+  mockHistory: [],
   latestInsights: null,
   seenIds: {},
 };
